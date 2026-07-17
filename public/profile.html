@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light-neuro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlgaDeTech — Profil</title>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/components.css"/>
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+  <style>
+    /* Profile hero card */
+    .profile-hero{
+      background:var(--grad);border-radius:var(--r-xl);padding:24px 20px 20px;
+      position:relative;overflow:hidden;
+      box-shadow:0 10px 32px var(--glow);text-align:center;
+    }
+    .profile-hero::before{content:'';position:absolute;top:-30%;right:-15%;width:180px;height:180px;background:rgba(255,255,255,.08);border-radius:50%;filter:blur(24px)}
+    .profile-hero::after{content:'';position:absolute;bottom:-20%;left:-10%;width:140px;height:140px;background:rgba(255,255,255,.05);border-radius:50%;filter:blur(18px)}
+    .profile-avatar{
+      width:80px;height:80px;border-radius:50%;
+      background:rgba(255,255,255,.2);
+      border:3px solid rgba(255,255,255,.4);
+      display:flex;align-items:center;justify-content:center;
+      font-size:28px;font-weight:800;color:#fff;
+      margin:0 auto 12px;position:relative;z-index:1;
+      box-shadow:0 0 20px rgba(255,255,255,.2);
+    }
+    .profile-name{font-size:20px;font-weight:800;color:#fff;position:relative;z-index:1;margin-bottom:4px}
+    .profile-email{font-size:12px;color:rgba(255,255,255,.7);position:relative;z-index:1;margin-bottom:14px}
+    .profile-level{
+      display:inline-flex;align-items:center;gap:6px;
+      background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);
+      border-radius:var(--r-full);padding:5px 14px;font-size:12px;font-weight:700;color:#fff;
+      position:relative;z-index:1;backdrop-filter:blur(4px);
+    }
+    .profile-stats{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+      margin-top:16px;background:rgba(255,255,255,.12);
+      border-radius:12px;border:1px solid rgba(255,255,255,.18);overflow:hidden;
+      position:relative;z-index:1;
+    }
+    .pstat{padding:10px 8px;text-align:center;border-right:1px solid rgba(255,255,255,.15)}
+    .pstat:last-child{border-right:none}
+    .pstat-val{font-size:18px;font-weight:800;color:#fff;line-height:1}
+    .pstat-lbl{font-size:9px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+
+    /* Level progress bar */
+    .level-bar{
+      background:rgba(255,255,255,.2);border-radius:var(--r-full);
+      height:6px;margin-top:14px;overflow:hidden;position:relative;z-index:1;
+    }
+    .level-fill{height:100%;background:rgba(255,255,255,.7);border-radius:var(--r-full);transition:width .8s ease}
+    .level-label{font-size:10px;color:rgba(255,255,255,.7);text-align:right;margin-top:4px;position:relative;z-index:1}
+
+    /* Settings list */
+    .settings-list{display:flex;flex-direction:column;gap:2px}
+    .setting-item{
+      display:flex;align-items:center;gap:14px;padding:14px 16px;
+      cursor:pointer;border-radius:var(--r-lg);transition:all .15s;
+    }
+    .setting-item:hover{background:var(--accent-faint)}
+    .setting-ico{
+      width:38px;height:38px;border-radius:12px;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;font-size:18px;
+    }
+    .setting-label{flex:1;font-size:14px;font-weight:600;color:var(--text)}
+    .setting-sub{font-size:11px;color:var(--muted);margin-top:1px}
+    .setting-arrow{color:var(--muted)}
+    .setting-danger .setting-label{color:#cc3300}
+    .setting-danger .setting-ico{background:rgba(255,80,50,.1)}
+
+    /* Full badge grid */
+    .badge-grid-full{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .badge-grid-full .badge-item{align-items:center}
+    .badge-grid-full .badge-circle{width:56px;height:56px;font-size:22px}
+    .badge-grid-full .badge-lbl{font-size:9px;text-align:center}
+  </style>
+</head>
+<body>
+<div class="app pg-enter">
+
+  <!-- ═══ HEADER ═══════════════════════════════════ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="2"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>
+      </div>
+      <div><div class="logo-text">Profil</div><div class="logo-sub">Penjaga Sungai</div></div>
+    </div>
+    <div class="hdr-right">
+      <div class="theme-pill">
+        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')">☀️</button>
+        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')">🌙</button>
+        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')">💎</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="content" id="cnt">
+
+    <!-- ── Profile hero ───────────────────────────── -->
+    <div class="profile-hero">
+      <div class="profile-avatar" id="p-avatar">N</div>
+      <div class="profile-name" id="p-name">Memuat…</div>
+      <div class="profile-email" id="p-email">—</div>
+      <div class="profile-level" id="p-level">🌱 Level 1 — Pengamat Baru</div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="pstat-val" id="p-samples">0</div><div class="pstat-lbl">Sampling</div></div>
+        <div class="pstat"><div class="pstat-val" id="p-points">0</div><div class="pstat-lbl">Poin</div></div>
+        <div class="pstat"><div class="pstat-val" id="p-badges">0</div><div class="pstat-lbl">Lencana</div></div>
+      </div>
+      <div class="level-bar"><div class="level-fill" id="level-fill" style="width:0%"></div></div>
+      <div class="level-label" id="level-label">0 / 100 XP menuju Level 2</div>
+    </div>
+
+    <!-- ── All badges ─────────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Koleksi Lencana</span><span id="badge-earned-count" style="font-size:12px;color:var(--muted)">0 / 10</span></div>
+      <div class="badge-grid-full" id="badge-grid-full"></div>
+    </div>
+
+    <!-- ── Recent samples ─────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Riwayat Sampling</span><span class="see-all" onclick="navigate('map.html')">Peta</span></div>
+      <div class="mon-list" id="profile-samples">
+        <div style="height:62px;border-radius:18px" class="skel"></div>
+        <div style="height:62px;border-radius:18px;margin-top:10px" class="skel"></div>
+      </div>
+    </div>
+
+    <!-- ── Settings ───────────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Pengaturan</span></div>
+      <div class="card" style="overflow:visible">
+        <div class="settings-list">
+
+          <div class="setting-item rip" onclick="showThemeSheet()">
+            <div class="setting-ico" style="background:var(--accent-faint)">🎨</div>
+            <div><div class="setting-label">Tema Tampilan</div><div class="setting-sub" id="theme-label">Light Neumorphism</div></div>
+            <svg class="setting-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <div class="divider" style="margin:0 16px"></div>
+
+          <div class="setting-item rip" onclick="showToast('🔔 Notifikasi: Segera hadir!')">
+            <div class="setting-ico" style="background:rgba(255,193,7,.1)">🔔</div>
+            <div><div class="setting-label">Notifikasi</div><div class="setting-sub">Pengingat sampling & berita baru</div></div>
+            <svg class="setting-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <div class="divider" style="margin:0 16px"></div>
+
+          <div class="setting-item rip" onclick="showToast('📤 Ekspor data: Segera hadir!')">
+            <div class="setting-ico" style="background:rgba(66,153,225,.1)">📤</div>
+            <div><div class="setting-label">Ekspor Data Sampling</div><div class="setting-sub">Unduh CSV semua samplingmu</div></div>
+            <svg class="setting-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <div class="divider" style="margin:0 16px"></div>
+
+          <div class="setting-item rip" onclick="navigate('onboarding.html')">
+            <div class="setting-ico" style="background:rgba(102,204,153,.1)">🔬</div>
+            <div><div class="setting-label">Tutorial AlgaDeTech</div><div class="setting-sub">Tonton panduan onboarding ulang</div></div>
+            <svg class="setting-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <div class="divider" style="margin:0 16px"></div>
+
+          <div class="setting-item setting-danger rip" onclick="confirmLogout()">
+            <div class="setting-ico">🚪</div>
+            <div><div class="setting-label">Keluar</div><div class="setting-sub" style="color:#cc5533">Keluar dari akun ini</div></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── App info ────────────────────────────────── -->
+    <div style="text-align:center;padding:8px 0 4px">
+      <div style="font-size:11px;color:var(--muted)">AlgaDeTech v1.0.0 · Dikembangkan dengan ❤️</div>
+      <div style="font-size:10px;color:var(--border);margin-top:4px">© 2026 AlgaDeTech Research Team</div>
+    </div>
+
+    <div style="height:6px"></div>
+  </div>
+</div>
+
+<!-- Theme bottom sheet -->
+<div id="theme-sheet" style="position:fixed;inset:0;z-index:500;display:none" onclick="closeThemeSheet()">
+  <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--nav-bg);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;border-top:1px solid var(--border);padding:16px 20px 36px" onclick="e=>e.stopPropagation()">
+    <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px"></div>
+    <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px">Pilih Tema</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="setting-item rip" onclick="setTheme('light-neuro');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+        <div class="setting-ico" style="background:rgba(51,153,102,.1);font-size:18px">☀️</div>
+        <div><div class="setting-label">Light Neumorphism</div><div class="setting-sub">Lembut, terang, elegan</div></div>
+      </div>
+      <div class="setting-item rip" onclick="setTheme('dark-neuro');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+        <div class="setting-ico" style="background:rgba(102,204,153,.1);font-size:18px">🌙</div>
+        <div><div class="setting-label">Dark Neumorphism</div><div class="setting-sub">Gelap, soft, nyaman di malam hari</div></div>
+      </div>
+      <div class="setting-item rip" onclick="setTheme('glass');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+        <div class="setting-ico" style="font-size:18px">💎</div>
+        <div><div class="setting-label">Glassmorphism</div><div class="setting-sub">Futuristik, transparan, keren</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
+<nav class="bnav">
+  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Beranda</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Peta</span>
+  </div>
+  <div class="fab-wrap" onclick="navigate('detect.html')">
+    <div class="fab">
+      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+    </div>
+    <span class="fab-lbl">Deteksi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('literacy.html')" data-nav="lit">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Literasi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this)" data-nav="profile">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Profil</span>
+  </div>
+</nav>
+
+<script>
+const ALL_BADGES = [
+  { id:'explorer',     emoji:'🏞️', label:'Penjelajah Sungai',   desc:'Lakukan 1 sampling',       threshold:1 },
+  { id:'algae_expert', emoji:'🔬', label:'Ahli Mikroalga',      desc:'Deteksi 5 spesies unik',   threshold:5 },
+  { id:'guardian',     emoji:'🌱', label:'Penjaga Lingkungan',  desc:'Sampling 5 kali',          threshold:5 },
+  { id:'analyst',      emoji:'📊', label:'Data Analyst',        desc:'10 sampling berhasil',     threshold:10 },
+  { id:'cartographer', emoji:'🗺️', label:'Kartografer',         desc:'Sampling di 3 lokasi beda',threshold:3 },
+  { id:'scholar',      emoji:'📚', label:'Cendekiawan',         desc:'Baca 5 artikel literasi',  threshold:5 },
+  { id:'advocate',     emoji:'🌊', label:'Advokat Sungai',      desc:'Bagikan 3 laporan',        threshold:3 },
+  { id:'pioneer',      emoji:'🚀', label:'Pionir',              desc:'Pengguna awal AlgaDeTech', threshold:1 },
+  { id:'cleanwater',   emoji:'💧', label:'Air Bersih',          desc:'Temukan sungai nilai Baik',threshold:1 },
+  { id:'teacher',      emoji:'🎓', label:'Pengajar',            desc:'Referensikan 3 teman',     threshold:3 },
+];
+
+const LEVEL_CONFIG = [
+  { level:1, label:'Pengamat Baru',      xpNeeded:100 },
+  { level:2, label:'Pemantau Muda',      xpNeeded:250 },
+  { level:3, label:'Peneliti Lapangan',  xpNeeded:500 },
+  { level:4, label:'Ahli Ekologi',       xpNeeded:1000 },
+  { level:5, label:'Penjaga Sungai',     xpNeeded:2000 },
+];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const user    = await AuthService.requireAuth();
+    const profile = await DB.getUserProfile(user.uid);
+    if (!profile) return;
+
+    /* Header */
+    const name = profile.displayName || user.displayName || 'Pengguna';
+    document.getElementById('p-avatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('p-name').textContent   = name;
+    document.getElementById('p-email').textContent  = user.email;
+
+    /* Stats */
+    document.getElementById('p-samples').textContent = profile.totalSamples || 0;
+    document.getElementById('p-points').textContent  = profile.points || 0;
+    document.getElementById('p-badges').textContent  = (profile.badges||[]).length;
+
+    /* Level */
+    const pts = profile.points || 0;
+    const lvlCfg = LEVEL_CONFIG.find(l => pts < l.xpNeeded) || LEVEL_CONFIG[LEVEL_CONFIG.length-1];
+    const prevXp = LEVEL_CONFIG[lvlCfg.level-2]?.xpNeeded || 0;
+    const pct    = Math.min(((pts - prevXp) / (lvlCfg.xpNeeded - prevXp)) * 100, 100);
+    document.getElementById('p-level').textContent  = `🌱 Level ${lvlCfg.level} — ${lvlCfg.label}`;
+    document.getElementById('level-label').textContent = `${pts} / ${lvlCfg.xpNeeded} XP menuju Level ${lvlCfg.level+1}`;
+    setTimeout(() => { document.getElementById('level-fill').style.width = pct + '%'; }, 400);
+
+    /* Badges */
+    const earnedIds = profile.badges || [];
+    document.getElementById('badge-grid-full').innerHTML = ALL_BADGES.map(b => `
+      <div class="badge-item">
+        <div class="badge-circle ${earnedIds.includes(b.id)?'earned':'locked'}" title="${b.desc}">${b.emoji}</div>
+        <div class="badge-lbl">${b.label}</div>
+      </div>`).join('');
+    document.getElementById('badge-earned-count').textContent = `${earnedIds.length} / ${ALL_BADGES.length}`;
+
+    /* Recent samples */
+    const samples = await DB.getSamples(user.uid, 5);
+    const slist = document.getElementById('profile-samples');
+    if (!samples.length) {
+      slist.innerHTML = `<div class="empty"><div class="empty-icon">🔬</div><div class="empty-title">Belum ada sampling</div></div>`;
+    } else {
+      slist.innerHTML = samples.map(s => `
+        <div class="mon rip" onclick="navigate('detect.html?id=${s.id}')">
+          <div class="mon-ico">
+            <lord-icon src="https://cdn.lordicon.com/oqoqcycb.json" trigger="hover" style="width:22px;height:22px" class="ldi-acc"></lord-icon>
+          </div>
+          <div style="flex:1">
+            <div class="mon-loc">${s.locationName||'—'}</div>
+            <div class="mon-meta">${fmtDate(s.timestamp)} · Skor: ${s.healthScore||0}</div>
+          </div>
+          <div class="mon-badge ${healthBadgeClass(s.healthLabel)}">${s.healthLabel||'—'}</div>
+        </div>`).join('');
+      bindRipples(); updateLordicons(getTheme());
+    }
+  } catch {}
+
+  updateThemeLabel();
+});
+
+function updateThemeLabel() {
+  const m = {'light-neuro':'Light Neumorphism','dark-neuro':'Dark Neumorphism','glass':'Glassmorphism'};
+  document.getElementById('theme-label').textContent = m[getTheme()] || 'Light Neumorphism';
+}
+
+function showThemeSheet()  { document.getElementById('theme-sheet').style.display = 'block'; bindRipples(); }
+function closeThemeSheet() { document.getElementById('theme-sheet').style.display = 'none'; }
+
+function confirmLogout() {
+  if (confirm('Yakin ingin keluar dari AlgaDeTech?')) {
+    AuthService.signOut();
+  }
+}
+</script>
+</body>
+</html>

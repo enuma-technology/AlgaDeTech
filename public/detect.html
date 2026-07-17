@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light-neuro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlgaDeTech — Deteksi</title>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/components.css"/>
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+  <style>
+    /* Upload zone */
+    .upload-zone{
+      border:2px dashed var(--border);border-radius:var(--r-xl);
+      padding:36px 20px;text-align:center;cursor:pointer;
+      transition:all .3s;background:var(--card);
+      box-shadow:var(--shadow);
+    }
+    [data-theme="glass"] .upload-zone{background:rgba(255,255,255,.07);backdrop-filter:blur(16px)}
+    .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);box-shadow:var(--shadow),0 0 24px var(--glow);background:var(--accent-faint)}
+    .upload-icon{width:64px;height:64px;border-radius:20px;background:var(--grad);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--glow)}
+    .upload-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
+    .upload-sub{font-size:12px;color:var(--muted);line-height:1.55}
+    .upload-sub span{color:var(--accent);font-weight:600}
+    #file-input{display:none}
+    .or-row{display:flex;align-items:center;gap:10px;margin:4px 0}
+    .or-row::before,.or-row::after{content:'';flex:1;height:1px;background:var(--border)}
+    .or-row span{font-size:12px;color:var(--muted)}
+
+    /* Preview */
+    .preview-wrap{border-radius:var(--r-xl);overflow:hidden;position:relative;box-shadow:var(--shadow);display:none}
+    .preview-wrap img{width:100%;display:block;max-height:260px;object-fit:cover}
+    .preview-remove{
+      position:absolute;top:10px;right:10px;
+      width:32px;height:32px;border-radius:50%;
+      background:rgba(0,0,0,.5);backdrop-filter:blur(6px);
+      display:flex;align-items:center;justify-content:center;cursor:pointer;
+    }
+
+    /* Location row */
+    .loc-row{display:flex;gap:10px}
+    .loc-row .input-field{flex:1}
+    .loc-btn{
+      flex-shrink:0;width:46px;height:46px;border-radius:var(--r-md);
+      background:var(--accent-faint);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;cursor:pointer;
+    }
+    .loc-btn:hover{background:var(--accent);box-shadow:0 0 14px var(--glow)}
+    .loc-btn:hover lord-icon{filter:brightness(10)}
+
+    /* Processing overlay */
+    .processing{
+      position:fixed;inset:0;z-index:500;
+      background:rgba(0,0,0,.7);backdrop-filter:blur(12px);
+      display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+    }
+    .processing.show{display:flex}
+    .proc-ring{
+      width:80px;height:80px;border-radius:50%;
+      border:4px solid var(--border);
+      border-top-color:var(--accent);
+      animation:spin 1s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .proc-text{color:#fff;font-size:14px;font-weight:600;text-align:center}
+    .proc-sub{color:rgba(255,255,255,.6);font-size:12px;text-align:center}
+
+    /* Results */
+    .results-wrap{display:none;flex-direction:column;gap:16px}
+    .results-wrap.show{display:flex}
+
+    /* Species card */
+    .species-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .species-card{
+      background:var(--card);border-radius:var(--r-lg);padding:14px;
+      border:1px solid var(--border);box-shadow:var(--shadow-sm);
+      cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+    }
+    [data-theme="glass"] .species-card{background:rgba(255,255,255,.07);backdrop-filter:blur(14px)}
+    .species-card:hover{box-shadow:var(--shadow-sm),0 0 14px var(--glow);transform:translateY(-2px)}
+    .sp-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px}
+    .sp-genus{font-size:10px;color:var(--muted);font-style:italic;margin-bottom:6px}
+    .sp-conf{font-size:10px;color:var(--accent);font-weight:600}
+    .conf-mini-bar{height:3px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden}
+    .conf-mini-fill{height:100%;background:var(--grad);border-radius:2px;transition:width .7s ease}
+    .sp-indicator{
+      position:absolute;top:8px;right:8px;
+      width:8px;height:8px;border-radius:50%;
+    }
+    .ind-good{background:#66cc99} .ind-warn{background:#ffcc00} .ind-bad{background:#ff5533}
+
+    /* Result health score */
+    .res-health{
+      background:var(--grad);border-radius:var(--r-xl);padding:20px;
+      position:relative;overflow:hidden;
+      box-shadow:0 8px 28px var(--glow);
+    }
+    .res-health::before{content:'';position:absolute;top:-30%;right:-10%;width:160px;height:160px;background:rgba(255,255,255,.1);border-radius:50%;filter:blur(24px)}
+    .rh-row{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+    .rh-score{font-size:42px;font-weight:800;color:#fff;line-height:1}
+    .rh-label{font-size:14px;font-weight:700;color:rgba(255,255,255,.9);margin-bottom:4px}
+    .rh-desc{font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;max-width:180px}
+    .rh-shannon{font-size:11px;color:rgba(255,255,255,.75);margin-top:6px}
+  </style>
+</head>
+<body>
+<div class="app pg-enter">
+
+  <!-- ═══ HEADER ═══════════════════════════════════ -->
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="hdr-back" onclick="navigate('index.html')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </div>
+      <div class="hdr-title">Deteksi Mikroalga</div>
+    </div>
+    <div class="hdr-right">
+      <div class="theme-pill">
+        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')">☀️</button>
+        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')">🌙</button>
+        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')">💎</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="content" id="cnt">
+
+    <!-- ── Step indicator ────────────────────────── -->
+    <div style="display:flex;gap:6px;align-items:center">
+      <div id="step1-dot" style="flex:1;height:4px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px var(--glow)"></div>
+      <div id="step2-dot" style="flex:1;height:4px;border-radius:2px;background:var(--border)"></div>
+      <div id="step3-dot" style="flex:1;height:4px;border-radius:2px;background:var(--border)"></div>
+    </div>
+
+    <!-- ── Upload section ────────────────────────── -->
+    <div id="upload-section">
+      <div class="sec-lbl">
+        <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        Langkah 1 · Upload Foto Sampel
+      </div>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+           ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+        <div class="upload-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="upload-title">Upload Foto Foldscope</div>
+        <div class="upload-sub">Seret & lepas foto di sini, atau <span>klik untuk pilih</span></div>
+        <div class="upload-sub" style="margin-top:6px">JPG, PNG • Maks. 10 MB</div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)"/>
+
+      <div class="or-row"><span>atau ambil langsung</span></div>
+      <button class="btn btn-secondary" onclick="openCamera()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Buka Kamera
+      </button>
+
+      <!-- Preview -->
+      <div class="preview-wrap" id="preview-wrap">
+        <img id="preview-img" src="" alt="Preview"/>
+        <div class="preview-remove" onclick="clearImage()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Location input ─────────────────────────── -->
+    <div id="loc-section" style="display:none">
+      <div class="sec-lbl">
+        <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        Langkah 2 · Lokasi Pengambilan Sampel
+      </div>
+      <div class="input-wrap">
+        <div class="loc-row">
+          <input class="input-field" type="text" id="loc-input" placeholder="Nama sungai / lokasi" style="align-self:stretch"/>
+          <div class="loc-btn" onclick="getLocation()" title="Gunakan GPS">
+            <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:22px;height:22px" class="ldi-acc"></lord-icon>
+          </div>
+        </div>
+        <div id="coords-text" style="font-size:11px;color:var(--muted);display:none">📍 <span id="coords-val"></span></div>
+      </div>
+      <button class="btn btn-primary" id="detect-btn" onclick="startDetection()" style="margin-top:4px">
+        <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="hover" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:20px;height:20px"></lord-icon>
+        Mulai Deteksi AI
+      </button>
+    </div>
+
+    <!-- ── Results section ───────────────────────── -->
+    <div class="results-wrap" id="results-section">
+      <div class="sec-lbl">
+        <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        Hasil Deteksi
+      </div>
+
+      <!-- Health score result card -->
+      <div class="res-health" id="res-health-card">
+        <div class="rh-row">
+          <div>
+            <div class="rh-label" id="res-label">—</div>
+            <div class="rh-desc"  id="res-desc">—</div>
+            <div class="rh-shannon" id="res-shannon">Shannon H': —</div>
+          </div>
+          <div class="rh-score" id="res-score">—</div>
+        </div>
+        <svg style="position:absolute;bottom:-15px;right:-15px;width:120px;height:120px;opacity:.12" viewBox="0 0 120 120" fill="none">
+          <circle cx="80" cy="80" r="60" fill="white"/><circle cx="60" cy="100" r="30" fill="white"/>
+        </svg>
+      </div>
+
+      <!-- Species grid -->
+      <div>
+        <div class="sec-hdr"><span class="sec-title">Spesies Terdeteksi</span><span class="sec-num" id="sp-count" style="font-size:12px;color:var(--muted)">0 spesies</span></div>
+        <div class="species-grid" id="species-grid"></div>
+      </div>
+
+      <!-- Tanya Algie about result -->
+      <div class="card" style="padding:16px 18px">
+        <div class="sec-lbl">
+          <lord-icon src="https://cdn.lordicon.com/hbathmmq.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+          Interpretasi Algie
+        </div>
+        <div style="display:flex;gap:10px">
+          <svg class="algie-sm" viewBox="0 0 50 55" fill="none">
+            <defs><radialGradient id="mgD" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#99ddbb"/><stop offset="100%" stop-color="#2d8a5e"/></radialGradient></defs>
+            <ellipse cx="25" cy="31" rx="18" ry="22" fill="url(#mgD)"/>
+            <ellipse cx="20" cy="28" rx="5.5" ry="6" fill="white"/><ellipse cx="30" cy="28" rx="5.5" ry="6" fill="white"/>
+            <circle cx="21" cy="29" r="3.5" fill="#07301a"/><circle cx="31" cy="29" r="3.5" fill="#07301a"/>
+            <circle cx="22.5" cy="27.5" r="1.3" fill="white"/><circle cx="32.5" cy="27.5" r="1.3" fill="white"/>
+            <path d="M20 38 Q25 43 30 38" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <line x1="25" y1="10" x2="25" y2="17" stroke="#2d8a5e" stroke-width="1.8"/>
+            <path d="M25 11 Q21 5 17 3 Q21 8 25 11" fill="#66cc99"/>
+            <path d="M25 11 Q29 5 33 3 Q29 8 25 11" fill="#99ddbb"/>
+          </svg>
+          <div class="msg-bubble">
+            <div class="msg-name">Algie 🌿</div>
+            <div class="msg-txt" id="algie-interpretation">Hasil deteksi sedang dianalisis…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save button -->
+      <button class="btn btn-primary" id="save-btn" onclick="saveResult()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Simpan Hasil Sampling
+      </button>
+      <button class="btn btn-secondary" onclick="resetDetect()">Deteksi Ulang</button>
+    </div>
+
+    <div style="height:6px"></div>
+  </div>
+</div>
+
+<!-- ═══ PROCESSING OVERLAY ════════════════════════ -->
+<div class="processing" id="processing">
+  <div class="proc-ring"></div>
+  <svg width="64" height="72" viewBox="0 0 100 110" fill="none" style="filter:drop-shadow(0 4px 12px rgba(102,204,153,.4))">
+    <defs><radialGradient id="bgProc" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#99ddbb"/><stop offset="100%" stop-color="#2d8a5e"/></radialGradient></defs>
+    <ellipse cx="50" cy="60" rx="33" ry="38" fill="url(#bgProc)"/>
+    <ellipse cx="41" cy="54" rx="8" ry="9" fill="white"/><ellipse cx="59" cy="54" rx="8" ry="9" fill="white"/>
+    <circle cx="42.5" cy="55.5" r="5" fill="#07301a"/><circle cx="60.5" cy="55.5" r="5" fill="#07301a"/>
+    <circle cx="44" cy="53.5" r="2" fill="white"/><circle cx="62" cy="53.5" r="2" fill="white"/>
+    <path d="M41 67 Q50 74 59 67" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <line x1="50" y1="22" x2="50" y2="35" stroke="#2d8a5e" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M50 24 Q44 14 37 11 Q42 19 50 24" fill="#66cc99"/>
+    <path d="M50 24 Q56 14 63 11 Q58 19 50 24" fill="#99ddbb"/>
+  </svg>
+  <div class="proc-text" id="proc-text">Mendeteksi spesies…</div>
+  <div class="proc-sub">Model YOLOv8m sedang bekerja</div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
+<nav class="bnav">
+  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Beranda</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Peta</span>
+  </div>
+  <div class="fab-wrap">
+    <div class="fab">
+      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+    </div>
+    <span class="fab-lbl">Deteksi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('literacy.html')" data-nav="lit">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Literasi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Profil</span>
+  </div>
+</nav>
+
+<script>
+let selectedFile = null;
+let detectionResult = null;
+let currentUser   = null;
+let userCoords    = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  try { currentUser = await AuthService.requireAuth(); } catch {}
+});
+
+/* ── File handling ── */
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) showPreview(file);
+}
+function handleDrag(e, entering) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.toggle('drag', entering);
+}
+function handleDrop(e) {
+  e.preventDefault();
+  handleDrag(e, false);
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) showPreview(file);
+}
+function openCamera() {
+  const inp = document.getElementById('file-input');
+  inp.setAttribute('capture','environment');
+  inp.click();
+}
+function showPreview(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('upload-zone').style.display  = 'none';
+    document.getElementById('loc-section').style.display  = 'block';
+    document.getElementById('step2-dot').style.background = 'var(--accent)';
+    document.getElementById('step2-dot').style.boxShadow  = '0 0 8px var(--glow)';
+  };
+  reader.readAsDataURL(file);
+}
+function clearImage() {
+  selectedFile = null;
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('upload-zone').style.display  = 'block';
+  document.getElementById('loc-section').style.display  = 'none';
+  document.getElementById('file-input').value = '';
+}
+
+/* ── GPS location ── */
+function getLocation() {
+  if (!navigator.geolocation) { showToast('GPS tidak tersedia di browser ini.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    document.getElementById('coords-text').style.display = 'block';
+    document.getElementById('coords-val').textContent = `${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}`;
+    showToast('📍 Lokasi GPS berhasil didapatkan!');
+  }, () => showToast('Tidak dapat mengakses GPS. Masukkan lokasi manual.'));
+}
+
+/* ── Detection ── */
+async function startDetection() {
+  if (!selectedFile) { showToast('Pilih foto terlebih dahulu.'); return; }
+  const loc = document.getElementById('loc-input').value.trim() || 'Lokasi Tidak Diketahui';
+  showProcessing(true);
+
+  /* Call Cloud Function inference endpoint */
+  try {
+    const base64 = await fileToBase64(selectedFile);
+    const resp   = await fetch('https://YOUR_REGION-YOUR_PROJECT_ID.cloudfunctions.net/detect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: base64 })
+    });
+    if (!resp.ok) throw new Error('Inference error');
+    const raw = await resp.json();
+    detectionResult = { ...raw, locationName: loc, coords: userCoords };
+  } catch {
+    /* Fallback: mock result for demo/offline testing */
+    detectionResult = _mockResult(loc);
+  }
+
+  showProcessing(false);
+  renderResults(detectionResult);
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = e => res(e.target.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function showProcessing(show) {
+  document.getElementById('processing').classList.toggle('show', show);
+  if (show) {
+    const steps = ['Mendeteksi spesies…','Menghitung Shannon H\'…','Menganalisis kualitas air…','Menyusun interpretasi…'];
+    let i = 0;
+    window._procInterval = setInterval(() => {
+      document.getElementById('proc-text').textContent = steps[i++ % steps.length];
+    }, 1100);
+  } else {
+    clearInterval(window._procInterval);
+  }
+}
+
+function renderResults(r) {
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('loc-section').style.display    = 'none';
+  document.getElementById('results-section').classList.add('show');
+  document.getElementById('step3-dot').style.background   = 'var(--accent)';
+  document.getElementById('step3-dot').style.boxShadow    = '0 0 8px var(--glow)';
+
+  /* Health card */
+  document.getElementById('res-score').textContent   = r.healthScore;
+  document.getElementById('res-label').textContent   = r.healthLabel;
+  document.getElementById('res-desc').textContent    = _healthDesc(r);
+  document.getElementById('res-shannon').textContent = `Shannon H': ${(r.shannonH||0).toFixed(2)} • ${r.totalDetected||0} sel terdeteksi`;
+
+  /* Species grid */
+  const grid = document.getElementById('species-grid');
+  document.getElementById('sp-count').textContent = `${r.species?.length||0} spesies`;
+  grid.innerHTML = (r.species||[]).map((sp, i) => `
+    <div class="species-card rip" onclick="navigate('literacy.html?q=${encodeURIComponent(sp)}')">
+      <span class="sp-indicator ${_indColor(sp)}"></span>
+      <div class="sp-name">${sp}</div>
+      <div class="sp-genus">${_genus(sp)}</div>
+      <div class="sp-conf">${((r.confidences?.[i]||0)*100).toFixed(0)}% confidence</div>
+      <div class="conf-mini-bar"><div class="conf-mini-fill" style="width:${((r.confidences?.[i]||0)*100)}%"></div></div>
+    </div>`).join('');
+
+  /* Algie interpretation */
+  document.getElementById('algie-interpretation').textContent = _algieComment(r);
+
+  bindRipples(); updateLordicons(getTheme()); animateBars();
+}
+
+async function saveResult() {
+  if (!currentUser || !detectionResult || !selectedFile) return;
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.querySelector('svg + text, span')?.remove();
+  btn.textContent = 'Menyimpan…';
+  try {
+    await DB.saveSample(currentUser.uid, selectedFile, detectionResult);
+    showToast('✅ Hasil sampling berhasil disimpan!');
+    setTimeout(() => navigate('index.html'), 1200);
+  } catch {
+    showToast('Gagal menyimpan. Coba lagi.');
+    btn.disabled = false; btn.textContent = 'Simpan Hasil Sampling';
+  }
+}
+
+function resetDetect() {
+  detectionResult = null; selectedFile = null;
+  document.getElementById('results-section').classList.remove('show');
+  document.getElementById('upload-section').style.display = 'block';
+  document.getElementById('upload-zone').style.display    = 'block';
+  document.getElementById('preview-wrap').style.display   = 'none';
+  document.getElementById('loc-section').style.display    = 'none';
+  document.getElementById('file-input').value = '';
+  ['step2-dot','step3-dot'].forEach(id => {
+    document.getElementById(id).style.background = 'var(--border)';
+    document.getElementById(id).style.boxShadow  = 'none';
+  });
+}
+
+/* ── Helpers ── */
+function _mockResult(loc) {
+  return {
+    locationName: loc, coords: userCoords,
+    species: ['Euglena sp.','Chlorella vulgaris','Spirogyra sp.'],
+    counts:  [18, 12, 6],
+    confidences: [0.91, 0.85, 0.78],
+    shannonH: 1.72, dominantGenus: 'Euglena', eutrophicFlag: false,
+    healthScore: 62, healthLabel: 'Sedang', totalDetected: 36
+  };
+}
+function _healthDesc(r) {
+  const m = {
+    'Baik':            'Ekosistem perairan sehat! Keanekaragaman spesies optimal. 🌿',
+    'Sedang':          `Dominasi ${r.dominantGenus||'—'} terdeteksi. Nutrien dalam batas toleransi.`,
+    'Kurang Baik':     'Penurunan keanekaragaman. Diperlukan monitoring intensif.',
+    'Perlu Perhatian': 'Indikasi pencemaran tinggi. Segera laporkan ke dinas lingkungan!'
+  };
+  return m[r.healthLabel] || '—';
+}
+function _algieComment(r) {
+  if (r.eutrophicFlag) return `Hati-hati! Dominasi ${r.dominantGenus} mengindikasikan eutrofikasi. Cek fosfat & nitrogen di lokasi ini! ⚠️`;
+  if (r.healthScore >= 80) return `Keren! Keanekaragaman mikroalga sangat baik. Shannon H' = ${(r.shannonH||0).toFixed(2)} menandakan ekosistem sehat. 🎉`;
+  if (r.healthScore >= 60) return `Kondisi sedang. ${r.dominantGenus||'Beberapa spesies'} mendominasi. Pantau terus perkembangannya! 💧`;
+  return `Nilai Shannon H' rendah (${(r.shannonH||0).toFixed(2)}). Kualitas air perlu perhatian serius. 🔴`;
+}
+function _genus(sp) {
+  const g = { 'Euglena sp.':'Euglenophyta','Chlorella vulgaris':'Chlorophyceae','Spirogyra sp.':'Zygnematophyceae','Cyanobacteria':'Cyanophyceae' };
+  const match = Object.keys(g).find(k => sp.toLowerCase().includes(k.split(' ')[0].toLowerCase()));
+  return g[match] || 'Microalgae';
+}
+function _indColor(sp) {
+  if (/euglena|cyanobacteria|oscillatoria/i.test(sp)) return 'ind-warn';
+  if (/chlorella|scenedesmus/i.test(sp))              return 'ind-good';
+  return 'ind-good';
+}
+</script>
+</body>
+</html>

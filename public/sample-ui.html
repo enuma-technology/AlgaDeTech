@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light-neuro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlgaDeTech — Sample UI Preview</title>
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <style>
+    /* ======================================================= */
+    /*  CSS VARIABLES — 3 THEMES                               */
+    /* ======================================================= */
+    :root, [data-theme="light-neuro"] {
+      --bg:            #e4f2eb;
+      --bg2:           #daeee3;
+      --card:          #e4f2eb;
+      --sh-dark:       #bdd4c6;
+      --sh-light:      #ffffff;
+      --text:          #07301a;
+      --text2:         #2a6644;
+      --muted:         #5b8c72;
+      --accent:        #339966;
+      --accent2:       #66cc99;
+      --accent-faint:  rgba(51,153,102,.10);
+      --border:        rgba(51,153,102,.14);
+      --shadow:        6px 6px 14px var(--sh-dark), -6px -6px 14px var(--sh-light);
+      --shadow-in:     inset 4px 4px 10px var(--sh-dark), inset -4px -4px 10px var(--sh-light);
+      --shadow-sm:     3px 3px 7px var(--sh-dark), -3px -3px 7px var(--sh-light);
+      --glow:          rgba(102,204,153,.35);
+      --grad:          linear-gradient(135deg,#339966,#66cc99);
+      --grad-bg:       linear-gradient(160deg,#d3feea 0%,#e4f2eb 100%);
+      --nav-bg:        #e4f2eb;
+      --card-glass:    var(--card);
+      --border-glass:  var(--border);
+    }
+
+    [data-theme="dark-neuro"] {
+      --bg:            #112b1a;
+      --bg2:           #0d2215;
+      --card:          #122c1b;
+      --sh-dark:       #09180f;
+      --sh-light:      #1c4028;
+      --text:          #dffaed;
+      --text2:         #a8e8c4;
+      --muted:         #6dc494;
+      --accent:        #66cc99;
+      --accent2:       #99ddbb;
+      --accent-faint:  rgba(102,204,153,.12);
+      --border:        rgba(102,204,153,.18);
+      --shadow:        5px 5px 13px var(--sh-dark), -5px -5px 13px var(--sh-light);
+      --shadow-in:     inset 4px 4px 10px var(--sh-dark), inset -4px -4px 10px var(--sh-light);
+      --shadow-sm:     3px 3px 7px var(--sh-dark), -3px -3px 7px var(--sh-light);
+      --glow:          rgba(102,204,153,.30);
+      --grad:          linear-gradient(135deg,#339966,#66cc99);
+      --grad-bg:       linear-gradient(160deg,#1c4028 0%,#112b1a 100%);
+      --nav-bg:        #112b1a;
+      --card-glass:    var(--card);
+      --border-glass:  var(--border);
+    }
+
+    [data-theme="glass"] {
+      --bg:            #07301a;
+      --bg2:           #07301a;
+      --card:          rgba(255,255,255,.07);
+      --sh-dark:       rgba(0,0,0,.35);
+      --sh-light:      rgba(255,255,255,.04);
+      --text:          #f0fff8;
+      --text2:         #99e8bb;
+      --muted:         #6db890;
+      --accent:        #66cc99;
+      --accent2:       #99ddbb;
+      --accent-faint:  rgba(102,204,153,.10);
+      --border:        rgba(255,255,255,.14);
+      --shadow:        0 8px 32px rgba(0,0,0,.3);
+      --shadow-in:     inset 0 1px 0 rgba(255,255,255,.08);
+      --shadow-sm:     0 4px 16px rgba(0,0,0,.25);
+      --glow:          rgba(102,204,153,.4);
+      --grad:          linear-gradient(135deg,#339966,#66cc99);
+      --grad-bg:       linear-gradient(135deg,#07301a 0%,#1a6644 55%,#339966 100%);
+      --nav-bg:        rgba(7,48,26,.75);
+      --card-glass:    rgba(255,255,255,.07);
+      --border-glass:  rgba(255,255,255,.15);
+    }
+
+    /* ======================================================= */
+    /*  RESET + BASE                                           */
+    /* ======================================================= */
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{scroll-behavior:smooth}
+    body{
+      font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      min-height:100dvh;
+      overflow-x:hidden;
+      transition:background .4s,color .4s;
+    }
+
+    /* ambient aura behind everything */
+    body::before{
+      content:'';position:fixed;inset:0;
+      background:radial-gradient(ellipse 80% 60% at 50% 10%,var(--glow),transparent 70%);
+      pointer-events:none;z-index:0;
+    }
+
+    /* Glass: animated conic bg */
+    [data-theme="glass"] body::after{
+      content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;
+      background:conic-gradient(from 0deg at 50% 50%,#07301a,#1a6644,#339966,#66cc99,#339966,#1a6644,#07301a);
+      animation:rotateBg 25s linear infinite;opacity:.25;pointer-events:none;z-index:0;
+    }
+    @keyframes rotateBg{to{transform:rotate(360deg)}}
+
+    /* ======================================================= */
+    /*  LAYOUT                                                 */
+    /* ======================================================= */
+    .app{
+      position:relative;z-index:1;
+      max-width:430px;margin:0 auto;
+      min-height:100dvh;padding-bottom:90px;
+    }
+
+    /* ======================================================= */
+    /*  HEADER                                                 */
+    /* ======================================================= */
+    .header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:14px 20px 12px;
+      position:sticky;top:0;z-index:100;
+      background:var(--bg);
+      backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+      border-bottom:1px solid var(--border);
+      transition:background .4s;
+    }
+    [data-theme="glass"] .header{background:rgba(7,48,26,.55)}
+
+    .logo{display:flex;align-items:center;gap:9px}
+    .logo-icon{
+      width:36px;height:36px;border-radius:11px;
+      background:var(--grad);
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 4px 14px var(--glow);
+    }
+    .logo-text{
+      font-size:19px;font-weight:800;letter-spacing:-.5px;
+      background:var(--grad);-webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .logo-sub{font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;line-height:1}
+
+    .hdr-right{display:flex;align-items:center;gap:10px}
+
+    /* Theme pill */
+    .theme-pill{
+      display:flex;background:var(--shadow-in);box-shadow:var(--shadow-in);
+      border-radius:20px;padding:3px;gap:2px;
+    }
+    .theme-btn{
+      width:28px;height:28px;border-radius:14px;border:none;
+      background:transparent;cursor:pointer;font-size:13px;
+      display:flex;align-items:center;justify-content:center;
+      color:var(--muted);transition:all .2s;
+    }
+    .theme-btn.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px var(--glow)}
+
+    .avatar{
+      width:36px;height:36px;border-radius:50%;
+      background:var(--grad);
+      display:flex;align-items:center;justify-content:center;
+      font-size:13px;font-weight:700;color:#fff;
+      box-shadow:0 4px 12px var(--glow);cursor:pointer;
+    }
+
+    /* ======================================================= */
+    /*  SCROLL CONTENT                                         */
+    /* ======================================================= */
+    .content{padding:18px 18px 0;display:flex;flex-direction:column;gap:18px}
+
+    /* ======================================================= */
+    /*  CARD BASE                                              */
+    /* ======================================================= */
+    .card{
+      background:var(--card);border-radius:22px;
+      box-shadow:var(--shadow);
+      border:1px solid var(--border);
+      position:relative;overflow:hidden;
+      transition:all .3s;
+    }
+    [data-theme="glass"] .card{
+      backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+      background:var(--card-glass);border-color:var(--border-glass);
+    }
+    .card:active{transform:scale(.985);box-shadow:var(--shadow-in)}
+
+    /* SVG decoration corner */
+    .deco{
+      position:absolute;bottom:-12px;right:-12px;
+      width:110px;height:110px;
+      opacity:.055;pointer-events:none;
+    }
+    [data-theme="dark-neuro"] .deco{opacity:.075}
+    [data-theme="glass"] .deco{opacity:.10}
+
+    /* ======================================================= */
+    /*  HERO CARD                                              */
+    /* ======================================================= */
+    .hero{
+      background:var(--grad);border-radius:24px;padding:22px 20px;
+      position:relative;overflow:hidden;
+      box-shadow:0 10px 36px var(--glow),0 2px 8px rgba(0,0,0,.12);
+    }
+    .hero::before{
+      content:'';position:absolute;top:-30%;right:-15%;
+      width:200px;height:200px;
+      background:rgba(255,255,255,.10);border-radius:50%;filter:blur(28px);
+    }
+    .hero::after{
+      content:'';position:absolute;bottom:-25%;left:-10%;
+      width:160px;height:160px;
+      background:rgba(255,255,255,.07);border-radius:50%;filter:blur(20px);
+    }
+    .hero-inner{position:relative;z-index:1;display:flex;align-items:center;gap:14px}
+    .hero-txt h2{font-size:14px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:3px}
+    .hero-txt h1{font-size:22px;font-weight:800;color:#fff;margin-bottom:10px}
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:5px;
+      background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);
+      border-radius:20px;padding:4px 12px;font-size:11px;color:#fff;
+      backdrop-filter:blur(4px);
+    }
+    .hero-stats{
+      position:relative;z-index:1;
+      display:grid;grid-template-columns:repeat(3,1fr);
+      gap:0;margin-top:18px;
+      background:rgba(255,255,255,.12);border-radius:14px;
+      border:1px solid rgba(255,255,255,.18);overflow:hidden;
+    }
+    .hstat{padding:10px 8px;text-align:center;border-right:1px solid rgba(255,255,255,.15)}
+    .hstat:last-child{border-right:none}
+    .hstat-val{font-size:18px;font-weight:800;color:#fff;line-height:1}
+    .hstat-lbl{font-size:9px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+
+    /* Mascot Algie */
+    .algie{width:88px;height:88px;flex-shrink:0;filter:drop-shadow(0 8px 20px rgba(0,0,0,.22));animation:float 3.2s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+    .bubble{
+      position:absolute;top:10px;right:10px;
+      background:rgba(255,255,255,.22);backdrop-filter:blur(6px);
+      border:1px solid rgba(255,255,255,.35);
+      border-radius:12px 12px 0 12px;
+      padding:6px 10px;font-size:10px;font-style:italic;color:#fff;
+      max-width:110px;line-height:1.45;
+    }
+
+    /* ======================================================= */
+    /*  SECTION LABEL & HEADER                                */
+    /* ======================================================= */
+    .sec-lbl{
+      font-size:11px;font-weight:700;color:var(--muted);
+      text-transform:uppercase;letter-spacing:1px;
+      display:flex;align-items:center;gap:6px;margin-bottom:14px;
+    }
+    .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .sec-title{font-size:16px;font-weight:700;color:var(--text)}
+    .see-all{font-size:12px;color:var(--accent);font-weight:600;cursor:pointer}
+
+    /* ======================================================= */
+    /*  HEALTH SCORE CARD                                      */
+    /* ======================================================= */
+    .health-wrap{padding:18px 20px}
+    .health-body{display:flex;align-items:center;gap:16px}
+    .donut{position:relative;width:92px;height:92px;flex-shrink:0}
+    .donut svg{transform:rotate(-90deg)}
+    .donut-lbl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+    .donut-num{font-size:22px;font-weight:800;color:var(--text);line-height:1}
+    .donut-sub{font-size:9px;color:var(--muted)}
+    .health-info h3{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+    .health-info p{font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:10px}
+    .tag{
+      display:inline-flex;align-items:center;gap:4px;
+      border-radius:20px;padding:4px 11px;font-size:11px;font-weight:600;
+    }
+    .tag-warn{background:rgba(255,193,7,.14);color:#cc9900}
+    .tag-good{background:rgba(102,204,153,.14);color:#1a8a55}
+    .tag-bad {background:rgba(255,80,50,.12);color:#cc3300}
+
+    .metric-row{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+    .m-row{display:flex;justify-content:space-between;align-items:center}
+    .m-lbl{font-size:12px;color:var(--muted)}
+    .m-val{font-size:12px;font-weight:700;color:var(--text)}
+    .bar{height:5px;background:var(--border);border-radius:3px;margin-top:3px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:3px;background:var(--grad);transition:width .7s ease}
+
+    /* ======================================================= */
+    /*  ACTION GRID                                            */
+    /* ======================================================= */
+    .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .act{
+      border-radius:20px;padding:18px 16px;cursor:pointer;
+      position:relative;overflow:hidden;min-height:140px;
+      display:flex;flex-direction:column;justify-content:space-between;
+      transition:all .3s;
+    }
+    .act:active{transform:scale(.965)}
+    .act-detect{background:var(--grad);box-shadow:0 8px 28px var(--glow)}
+    .act-lit{
+      background:var(--card);box-shadow:var(--shadow);
+      border:1px solid var(--border);
+    }
+    [data-theme="glass"] .act-lit{background:var(--card-glass);backdrop-filter:blur(22px);border-color:var(--border-glass)}
+
+    .act-ico{
+      width:40px;height:40px;border-radius:13px;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .act-detect .act-ico{background:rgba(255,255,255,.2);color:#fff}
+    .act-lit .act-ico{background:var(--accent-faint);color:var(--accent)}
+    .act-title{font-size:14px;font-weight:700}
+    .act-detect .act-title{color:#fff}
+    .act-lit .act-title{color:var(--text)}
+    .act-desc{font-size:11px;line-height:1.45;margin-top:3px}
+    .act-detect .act-desc{color:rgba(255,255,255,.72)}
+    .act-lit .act-desc{color:var(--muted)}
+    .act-link{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;margin-top:10px}
+    .act-detect .act-link{color:#fff}
+    .act-lit .act-link{color:var(--accent)}
+
+    /* ======================================================= */
+    /*  ALGIE CHAT                                             */
+    /* ======================================================= */
+    .chat-wrap{padding:18px 20px}
+    .chat-body{display:flex;align-items:flex-start;gap:12px}
+    .algie-sm{width:46px;height:46px;flex-shrink:0}
+    .msg-bubble{
+      flex:1;background:var(--accent-faint);
+      border-radius:0 16px 16px 16px;
+      padding:12px 14px;border:1px solid var(--border);
+    }
+    .msg-name{font-size:10px;font-weight:800;color:var(--accent);margin-bottom:4px}
+    .msg-txt{font-size:12.5px;color:var(--text);line-height:1.6}
+    .chat-input{
+      display:flex;gap:8px;margin-top:14px;
+    }
+    .input-field{
+      flex:1;box-shadow:var(--shadow-in);background:transparent;
+      border-radius:13px;padding:11px 14px;font-size:13px;
+      color:var(--muted);border:1px solid var(--border);
+      font-family:inherit;outline:none;cursor:text;
+    }
+    [data-theme="glass"] .input-field{background:rgba(255,255,255,.05)}
+    .send-btn{
+      width:42px;height:42px;border-radius:13px;flex-shrink:0;
+      background:var(--grad);box-shadow:0 4px 14px var(--glow);
+      display:flex;align-items:center;justify-content:center;cursor:pointer;
+    }
+
+    /* ======================================================= */
+    /*  BADGES                                                 */
+    /* ======================================================= */
+    .badge-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+    .badge-row::-webkit-scrollbar{display:none}
+    .badge-item{display:flex;flex-direction:column;align-items:center;gap:7px;flex-shrink:0;cursor:pointer}
+    .badge-circle{
+      width:62px;height:62px;border-radius:50%;
+      background:var(--card);box-shadow:var(--shadow);
+      border:2px solid var(--border);
+      display:flex;align-items:center;justify-content:center;font-size:26px;
+      transition:all .3s;
+    }
+    [data-theme="glass"] .badge-circle{background:rgba(255,255,255,.07);backdrop-filter:blur(10px)}
+    .badge-circle.earned{border-color:var(--accent);box-shadow:var(--shadow),0 0 14px var(--glow)}
+    .badge-circle.locked{opacity:.45}
+    .badge-lbl{font-size:9px;color:var(--muted);text-align:center;max-width:62px;line-height:1.3}
+
+    /* ======================================================= */
+    /*  MONITOR LIST                                           */
+    /* ======================================================= */
+    .mon-list{display:flex;flex-direction:column;gap:10px}
+    .mon{
+      display:flex;align-items:center;gap:12px;
+      padding:14px;background:var(--card);
+      border-radius:18px;box-shadow:var(--shadow);
+      border:1px solid var(--border);
+      cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+    }
+    [data-theme="glass"] .mon{background:var(--card-glass);backdrop-filter:blur(18px);border-color:var(--border-glass)}
+    .mon:hover{transform:translateX(5px)}
+    .mon-ico{
+      width:44px;height:44px;border-radius:14px;flex-shrink:0;
+      background:var(--accent-faint);color:var(--accent);
+      display:flex;align-items:center;justify-content:center;
+    }
+    .mon-loc{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px}
+    .mon-meta{font-size:11px;color:var(--muted)}
+    .mon-badge{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;flex-shrink:0}
+    .mb-good{background:rgba(102,204,153,.13);color:#1a8a55}
+    .mb-warn{background:rgba(255,193,7,.13);color:#cc9900}
+    .mb-bad {background:rgba(255,80,50,.12);color:#cc3300}
+
+    /* ======================================================= */
+    /*  BOTTOM NAV                                             */
+    /* ======================================================= */
+    .bnav{
+      position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+      width:100%;max-width:430px;
+      background:var(--nav-bg);
+      backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+      border-top:1px solid var(--border);
+      padding:10px 16px 22px;
+      display:flex;justify-content:space-around;align-items:center;
+      z-index:1000;transition:background .4s;
+    }
+    .nav-i{
+      display:flex;flex-direction:column;align-items:center;gap:4px;
+      cursor:pointer;padding:6px 10px;border-radius:14px;
+      transition:all .2s;position:relative;
+    }
+    .nav-ind{
+      position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+      width:20px;height:3px;background:var(--accent);border-radius:2px;
+      opacity:0;transition:opacity .2s;
+    }
+    .nav-i.on .nav-ind{opacity:1}
+    .nav-i .ic{color:var(--muted);transition:color .2s}
+    .nav-i .nl{font-size:10px;color:var(--muted);font-weight:500;transition:color .2s}
+    .nav-i.on .ic, .nav-i.on .nl{color:var(--accent)}
+
+    .fab-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+    .fab{
+      width:54px;height:54px;border-radius:50%;
+      background:var(--grad);
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 6px 22px var(--glow);
+      margin-top:-22px;transition:all .3s;
+      animation:pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse{0%,100%{box-shadow:0 6px 22px var(--glow)}50%{box-shadow:0 6px 32px var(--glow),0 0 0 8px rgba(102,204,153,.08)}}
+    .fab:hover{transform:scale(1.1)}
+    .fab:active{transform:scale(.93)}
+    .fab-lbl{font-size:10px;color:var(--accent);font-weight:700}
+
+    /* ======================================================= */
+    /*  PAGE TRANSITION                                        */
+    /* ======================================================= */
+    .pg-enter{animation:pgIn .38s cubic-bezier(.25,.46,.45,.94) both}
+    @keyframes pgIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+
+    /* ======================================================= */
+    /*  RIPPLE                                                 */
+    /* ======================================================= */
+    .rip{position:relative;overflow:hidden}
+
+    /* ======================================================= */
+    /*  MISC UTILITIES                                         */
+    /* ======================================================= */
+    .divider{height:1px;background:var(--border);margin:4px 0}
+
+    /* ======================================================= */
+    /*  LORD-ICON SIZING                                       */
+    /* ======================================================= */
+    lord-icon{display:block;pointer-events:none}
+
+    /* ======================================================= */
+    /*  AURA GLOW ENHANCEMENTS                                 */
+    /* ======================================================= */
+
+    /* Logo pulse */
+    .logo-icon{animation:logoPulse 4s ease-in-out infinite}
+    @keyframes logoPulse{
+      0%,100%{box-shadow:0 4px 14px var(--glow)}
+      50%{box-shadow:0 4px 26px var(--glow),0 0 0 5px rgba(102,204,153,.08)}
+    }
+
+    /* Card hover glow ring */
+    .card{transition:all .3s,box-shadow .3s}
+    .card:hover{
+      box-shadow:var(--shadow),0 0 28px var(--glow);
+      border-color:rgba(102,204,153,.26);
+    }
+    [data-theme="glass"] .card:hover{
+      box-shadow:0 8px 32px rgba(0,0,0,.3),0 0 38px var(--glow);
+      border-color:rgba(255,255,255,.24);
+    }
+
+    /* Health card glowing top accent line */
+    .health-wrap{position:relative}
+    .health-wrap::before{
+      content:'';position:absolute;top:0;left:18%;right:18%;height:2px;
+      background:var(--grad);border-radius:0 0 3px 3px;
+      box-shadow:0 0 12px var(--glow);
+    }
+
+    /* Donut inner glow */
+    .donut::after{
+      content:'';position:absolute;
+      inset:10px;border-radius:50%;
+      box-shadow:0 0 18px var(--glow);
+      opacity:.45;pointer-events:none;
+    }
+
+    /* Action card glows */
+    .act{transition:all .32s cubic-bezier(.25,.46,.45,.94)}
+    .act-detect:hover{
+      transform:translateY(-4px) scale(1.025);
+      box-shadow:0 18px 52px var(--glow),0 4px 14px rgba(0,0,0,.12);
+    }
+    .act-lit:hover{
+      transform:translateY(-3px);
+      box-shadow:var(--shadow),0 0 26px var(--glow);
+      border-color:rgba(102,204,153,.24);
+    }
+    .act-ico{transition:box-shadow .3s}
+    .act-detect:hover .act-ico{box-shadow:0 0 20px rgba(255,255,255,.3)}
+    .act-lit:hover .act-ico{box-shadow:0 0 16px var(--glow)}
+
+    /* Monitor list hover glow */
+    .mon{transition:transform .2s,box-shadow .3s,border-color .3s}
+    .mon:hover{
+      transform:translateX(5px);
+      box-shadow:var(--shadow),0 0 20px var(--glow);
+      border-color:rgba(102,204,153,.24);
+    }
+
+    /* Badge earned glow pulse */
+    .badge-circle.earned{animation:badgePulse 3.5s ease-in-out infinite}
+    @keyframes badgePulse{
+      0%,100%{box-shadow:var(--shadow),0 0 8px var(--glow)}
+      50%{box-shadow:var(--shadow),0 0 20px var(--glow)}
+    }
+    .badge-circle:hover{box-shadow:var(--shadow),0 0 16px var(--glow)}
+
+    /* Active nav item glow */
+    .nav-i.on{background:var(--accent-faint);border-radius:14px}
+    .nav-i.on lord-icon{filter:drop-shadow(0 0 5px var(--glow))}
+
+    /* Send button glow */
+    .send-btn{transition:box-shadow .3s,transform .2s}
+    .send-btn:hover{
+      box-shadow:0 6px 22px var(--glow);
+      transform:scale(1.07);
+    }
+
+    /* Floating ambient orbs behind content (glass theme) */
+    [data-theme="glass"] .content::before{
+      content:'';position:fixed;
+      width:260px;height:260px;
+      top:30%;left:-80px;
+      background:radial-gradient(circle,rgba(102,204,153,.12),transparent 70%);
+      border-radius:50%;pointer-events:none;z-index:0;
+      animation:orb1 8s ease-in-out infinite;
+    }
+    [data-theme="glass"] .content::after{
+      content:'';position:fixed;
+      width:200px;height:200px;
+      bottom:25%;right:-60px;
+      background:radial-gradient(circle,rgba(51,153,102,.10),transparent 70%);
+      border-radius:50%;pointer-events:none;z-index:0;
+      animation:orb2 11s ease-in-out infinite;
+    }
+    @keyframes orb1{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-20px)}}
+    @keyframes orb2{0%,100%{transform:translate(0,0)}50%{transform:translate(-25px,18px)}}
+
+  </style>
+</head>
+<body>
+
+<div class="app pg-enter" id="app">
+
+  <!-- ═══ HEADER ═══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
+          <circle cx="12" cy="7" r="2"/>
+          <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">AlgaDeTech</div>
+        <div class="logo-sub">Bioindikator Sungai</div>
+      </div>
+    </div>
+
+    <div class="hdr-right">
+      <div class="theme-pill">
+        <button class="theme-btn on" id="btn-ln"  onclick="setTheme('light-neuro')" title="Light Neumorphism">☀️</button>
+        <button class="theme-btn"    id="btn-dn"  onclick="setTheme('dark-neuro')"  title="Dark Neumorphism">🌙</button>
+        <button class="theme-btn"    id="btn-gl"  onclick="setTheme('glass')"       title="Glassmorphism">💎</button>
+      </div>
+      <div class="avatar">N</div>
+    </div>
+  </header>
+
+  <!-- ═══ SCROLL CONTENT ══════════════════════════════════ -->
+  <div class="content" id="cnt">
+
+    <!-- ── HERO CARD ──────────────────────────────────── -->
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="hero-txt">
+          <h2>Selamat datang,</h2>
+          <h1>Naurora! 👋</h1>
+          <div class="hero-badge">🌿 Penjaga Sungai Aktif</div>
+        </div>
+        <!-- MASCOT ALGIE SVG -->
+        <svg class="algie" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bg1" cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#99ddbb"/>
+              <stop offset="100%" stop-color="#2d8a5e"/>
+            </radialGradient>
+          </defs>
+          <!-- Body -->
+          <ellipse cx="50" cy="60" rx="33" ry="38" fill="url(#bg1)"/>
+          <!-- Glow inner -->
+          <ellipse cx="43" cy="50" rx="10" ry="12" fill="rgba(255,255,255,.10)"/>
+          <!-- Eyes -->
+          <ellipse cx="41" cy="54" rx="8" ry="9" fill="white"/>
+          <ellipse cx="59" cy="54" rx="8" ry="9" fill="white"/>
+          <circle  cx="42.5" cy="55.5" r="5"   fill="#07301a"/>
+          <circle  cx="60.5" cy="55.5" r="5"   fill="#07301a"/>
+          <circle  cx="44"   cy="53.5" r="2"   fill="white"/>
+          <circle  cx="62"   cy="53.5" r="2"   fill="white"/>
+          <!-- Cheeks -->
+          <ellipse cx="34" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
+          <ellipse cx="66" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
+          <!-- Smile -->
+          <path d="M41 67 Q50 74 59 67" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <!-- Sprout on top -->
+          <line x1="50" y1="22" x2="50" y2="35" stroke="#2d8a5e" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M50 24 Q44 14 37 11 Q42 19 50 24" fill="#66cc99"/>
+          <path d="M50 24 Q56 14 63 11 Q58 19 50 24" fill="#99ddbb"/>
+          <!-- Tentacles -->
+          <path d="M17 57 Q10 48 13 38 Q18 48 23 54" fill="#66cc99" opacity=".85"/>
+          <path d="M83 57 Q90 48 87 38 Q82 48 77 54" fill="#66cc99" opacity=".85"/>
+        </svg>
+      </div>
+
+      <!-- Speech bubble -->
+      <div class="bubble">"Ayo pantau sungai hari ini! 🔬"</div>
+
+      <!-- Inline quick stats -->
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-val">24</div><div class="hstat-lbl">Spesies</div></div>
+        <div class="hstat"><div class="hstat-val" style="color:#ffe08a">72</div><div class="hstat-lbl">Skor Air</div></div>
+        <div class="hstat"><div class="hstat-val">8</div><div class="hstat-lbl">Sampling</div></div>
+      </div>
+    </div>
+
+    <!-- ── RIVER HEALTH CARD ──────────────────────────── -->
+    <div class="card health-wrap">
+      <div class="sec-lbl">
+        <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" colors="primary:var(--muted-hex)" style="width:16px;height:16px" class="ldi-sec"></lord-icon>
+        Kondisi Terakhir · Bengawan Solo
+      </div>
+      <div class="health-body">
+        <!-- Donut -->
+        <div class="donut">
+          <svg width="92" height="92" viewBox="0 0 92 92">
+            <defs><linearGradient id="dg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#339966"/>
+              <stop offset="100%" stop-color="#66cc99"/>
+            </linearGradient></defs>
+            <circle cx="46" cy="46" r="37" stroke="var(--border)" stroke-width="9" fill="none"/>
+            <circle cx="46" cy="46" r="37" stroke="url(#dg)" stroke-width="9" fill="none"
+              stroke-dasharray="167 65" stroke-linecap="round"/>
+          </svg>
+          <div class="donut-lbl">
+            <div class="donut-num">72</div>
+            <div class="donut-sub">/100</div>
+          </div>
+        </div>
+        <!-- Info -->
+        <div class="health-info">
+          <h3>Kondisi Sedang</h3>
+          <p>Terdeteksi dominasi <em>Euglena sp.</em> — terindikasi tekanan nutrien moderat di perairan.</p>
+          <span class="tag tag-warn">⚠️ Sedang · Verifikasi Lanjut</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div>
+          <div class="m-row"><span class="m-lbl">Indeks Shannon H'</span><span class="m-val">2.31</span></div>
+          <div class="bar"><div class="bar-fill" style="width:58%"></div></div>
+        </div>
+        <div>
+          <div class="m-row"><span class="m-lbl">Keanekaragaman Spesies</span><span class="m-val">12 spp.</span></div>
+          <div class="bar"><div class="bar-fill" style="width:72%"></div></div>
+        </div>
+        <div>
+          <div class="m-row"><span class="m-lbl">Confidence Score Model</span><span class="m-val">87%</span></div>
+          <div class="bar"><div class="bar-fill" style="width:87%"></div></div>
+        </div>
+      </div>
+      <!-- SVG deco -->
+      <svg class="deco" viewBox="0 0 110 110" fill="none">
+        <circle cx="80" cy="80" r="52" fill="#339966"/>
+        <circle cx="65" cy="95" r="28" fill="#66cc99"/>
+        <circle cx="95" cy="65" r="16" fill="#99ddbb"/>
+        <circle cx="105" cy="105" r="6"  fill="#d3feea"/>
+        <circle cx="80"  cy="108" r="4"  fill="#d3feea"/>
+      </svg>
+    </div>
+
+    <!-- ── ACTION CARDS ───────────────────────────────── -->
+    <div>
+      <div class="sec-hdr">
+        <span class="sec-title">Fitur Utama</span>
+      </div>
+      <div class="action-grid">
+        <!-- Detect -->
+        <div class="act act-detect rip" onclick="ripple(this)">
+          <div class="act-ico"><lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="hover" colors="primary:#ffffff,secondary:rgba(255,255,255,0.6)" style="width:26px;height:26px"></lord-icon></div>
+          <div>
+            <div class="act-title">Deteksi Mikroalga</div>
+            <div class="act-desc">Upload foto foldscope, AI mendeteksi spesies & kualitas air secara otomatis.</div>
+            <div class="act-link">Mulai <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+          </div>
+          <svg style="position:absolute;bottom:-10px;right:-10px;width:90px;height:90px;opacity:.12" viewBox="0 0 90 90" fill="none">
+            <circle cx="60" cy="60" r="42" fill="white"/>
+            <circle cx="44" cy="72" r="20" fill="white"/>
+          </svg>
+        </div>
+        <!-- Literasi -->
+        <div class="act act-lit rip" onclick="ripple(this)">
+          <div class="act-ico"><lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:26px;height:26px" class="ldi-acc"></lord-icon></div>
+          <div>
+            <div class="act-title">Literasi Lingkungan</div>
+            <div class="act-desc">Pelajari jenis mikroalga, eutrofikasi, dan cara menjaga kualitas sungai.</div>
+            <div class="act-link">Belajar <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+          </div>
+          <svg class="deco" viewBox="0 0 110 110" fill="none">
+            <circle cx="80" cy="80" r="48" fill="#339966"/>
+            <circle cx="95" cy="60" r="22" fill="#66cc99"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TANYA ALGIE CARD ───────────────────────────── -->
+    <div class="card chat-wrap">
+      <div class="sec-lbl">
+        <lord-icon src="https://cdn.lordicon.com/hbathmmq.json" trigger="loop" colors="primary:#339966,secondary:#66cc99" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        Tanya Algie
+      </div>
+      <div class="chat-body">
+        <!-- Mini Algie -->
+        <svg class="algie-sm" viewBox="0 0 50 55" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><radialGradient id="mg" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#99ddbb"/><stop offset="100%" stop-color="#2d8a5e"/></radialGradient></defs>
+          <ellipse cx="25" cy="31" rx="18" ry="22" fill="url(#mg)"/>
+          <ellipse cx="20" cy="28" rx="5.5" ry="6"  fill="white"/>
+          <ellipse cx="30" cy="28" rx="5.5" ry="6"  fill="white"/>
+          <circle  cx="21"  cy="29"  r="3.5" fill="#07301a"/>
+          <circle  cx="31"  cy="29"  r="3.5" fill="#07301a"/>
+          <circle  cx="22.5" cy="27.5" r="1.3" fill="white"/>
+          <circle  cx="32.5" cy="27.5" r="1.3" fill="white"/>
+          <path d="M20 38 Q25 43 30 38" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <line x1="25" y1="10" x2="25" y2="17" stroke="#2d8a5e" stroke-width="1.8"/>
+          <path d="M25 11 Q21 5 17 3 Q21 8 25 11" fill="#66cc99"/>
+          <path d="M25 11 Q29 5 33 3 Q29 8 25 11" fill="#99ddbb"/>
+        </svg>
+        <div class="msg-bubble">
+          <div class="msg-name">Algie 🌿</div>
+          <div class="msg-txt">Dominasi <em>Euglena</em> pada sampelmu terindikasi peningkatan bahan organik. Coba cek pH dan suhu untuk konfirmasi lebih lanjut! 💧</div>
+        </div>
+      </div>
+      <div class="chat-input">
+        <div class="input-field" contenteditable="true" placeholder="Tanya sesuatu tentang mikroalga...">Tanya sesuatu…</div>
+        <div class="send-btn"><lord-icon src="https://cdn.lordicon.com/nidqugjn.json" trigger="click" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:20px;height:20px"></lord-icon></div>
+      </div>
+      <svg class="deco" viewBox="0 0 110 110" fill="none">
+        <circle cx="82" cy="82" r="48" fill="#339966"/>
+        <circle cx="68" cy="96" r="24" fill="#66cc99"/>
+        <circle cx="96" cy="68" r="14" fill="#99ddbb"/>
+      </svg>
+    </div>
+
+    <!-- ── BADGES ─────────────────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Lencana Saya</span><span class="see-all">Lihat semua</span></div>
+      <div class="badge-row">
+        <div class="badge-item"><div class="badge-circle earned">🏞️</div><div class="badge-lbl">Penjelajah Sungai</div></div>
+        <div class="badge-item"><div class="badge-circle earned">🔬</div><div class="badge-lbl">Ahli Mikroalga</div></div>
+        <div class="badge-item"><div class="badge-circle locked">🌱</div><div class="badge-lbl">Penjaga Lingkungan</div></div>
+        <div class="badge-item"><div class="badge-circle locked">📊</div><div class="badge-lbl">Data Analyst</div></div>
+        <div class="badge-item"><div class="badge-circle locked">🗺️</div><div class="badge-lbl">Kartografer</div></div>
+      </div>
+    </div>
+
+    <!-- ── MONITORING HISTORY ─────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Riwayat Monitoring</span><span class="see-all">Semua</span></div>
+      <div class="mon-list">
+        <div class="mon rip" onclick="ripple(this)">
+          <div class="mon-ico"><lord-icon src="https://cdn.lordicon.com/oqoqcycb.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:22px;height:22px" class="ldi-acc"></lord-icon></div>
+          <div style="flex:1">
+            <div class="mon-loc">Bengawan Solo</div>
+            <div class="mon-meta">15 Mei 2026 · 8 spesies · Skor: 72</div>
+          </div>
+          <div class="mon-badge mb-warn">Sedang</div>
+          <svg style="position:absolute;right:-5px;top:-5px;width:55px;height:55px;opacity:.04" viewBox="0 0 55 55"><circle cx="38" cy="17" r="30" fill="#339966"/></svg>
+        </div>
+        <div class="mon rip" onclick="ripple(this)">
+          <div class="mon-ico"><lord-icon src="https://cdn.lordicon.com/oqoqcycb.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:22px;height:22px" class="ldi-acc"></lord-icon></div>
+          <div style="flex:1">
+            <div class="mon-loc">Kali Anyar</div>
+            <div class="mon-meta">20 Mei 2026 · 12 spesies · Skor: 83</div>
+          </div>
+          <div class="mon-badge mb-good">Baik</div>
+        </div>
+        <div class="mon rip" onclick="ripple(this)">
+          <div class="mon-ico"><lord-icon src="https://cdn.lordicon.com/oqoqcycb.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:22px;height:22px" class="ldi-acc"></lord-icon></div>
+          <div style="flex:1">
+            <div class="mon-loc">Kali Pepe</div>
+            <div class="mon-meta">25 Mei 2026 · 5 spesies · Skor: 38</div>
+          </div>
+          <div class="mon-badge mb-bad">Perlu Perhatian</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:6px"></div>
+  </div><!-- /content -->
+
+</div><!-- /app -->
+
+<!-- ═══ BOTTOM NAV ════════════════════════════════════════ -->
+<nav class="bnav">
+  <div class="nav-i on" onclick="navSet(this)" data-nav="home">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:24px;height:24px" class="ic ldi-nav"></lord-icon>
+    <span class="nl">Beranda</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this)" data-nav="map">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" colors="primary:#5b8c72,secondary:#5b8c72" style="width:24px;height:24px" class="ic ldi-nav"></lord-icon>
+    <span class="nl">Peta</span>
+  </div>
+  <!-- FAB -->
+  <div class="fab-wrap">
+    <div class="fab" onclick="pageTransition()">
+      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+    </div>
+    <span class="fab-lbl">Deteksi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this)" data-nav="lit">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" colors="primary:#5b8c72,secondary:#5b8c72" style="width:24px;height:24px" class="ic ldi-nav"></lord-icon>
+    <span class="nl">Literasi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this)" data-nav="profile">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" colors="primary:#5b8c72,secondary:#5b8c72" style="width:24px;height:24px" class="ic ldi-nav"></lord-icon>
+    <span class="nl">Profil</span>
+  </div>
+</nav>
+
+<!-- ═══ SCRIPTS ═══════════════════════════════════════════ -->
+<script>
+/* --- Theme color map for lord-icon --- */
+const THEME_COLORS = {
+  'light-neuro': { accent:'#339966', accent2:'#66cc99', muted:'#5b8c72' },
+  'dark-neuro':  { accent:'#66cc99', accent2:'#99ddbb', muted:'#6dc494' },
+  'glass':       { accent:'#66cc99', accent2:'#d3feea', muted:'#6db890' },
+};
+
+function getLordColors(theme){ return THEME_COLORS[theme] || THEME_COLORS['light-neuro']; }
+
+/* Update all lord-icons when theme changes */
+function updateLordicons(t){
+  const c = getLordColors(t);
+  /* accent icons */
+  document.querySelectorAll('.ldi-acc').forEach(el=>{
+    el.setAttribute('colors',`primary:${c.accent},secondary:${c.accent2}`);
+  });
+  /* section label icons */
+  document.querySelectorAll('.ldi-sec').forEach(el=>{
+    el.setAttribute('colors',`primary:${c.muted},secondary:${c.muted}`);
+  });
+  /* nav icons - preserve active state */
+  updateNavIcons(t);
+}
+
+/* Sync nav icon colors to active/inactive state */
+function updateNavIcons(t){
+  const c = getLordColors(t || document.documentElement.getAttribute('data-theme'));
+  document.querySelectorAll('.ldi-nav').forEach(el=>{
+    const navItem = el.closest('.nav-i');
+    if(navItem && navItem.classList.contains('on')){
+      el.setAttribute('colors',`primary:${c.accent},secondary:${c.accent2}`);
+    } else {
+      el.setAttribute('colors',`primary:${c.muted},secondary:${c.muted}`);
+    }
+  });
+}
+
+/* --- Theme Switching --- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const map={'light-neuro':'btn-ln','dark-neuro':'btn-dn','glass':'btn-gl'};
+  Object.values(map).forEach(b=>document.getElementById(b).classList.remove('on'));
+  document.getElementById(map[t]).classList.add('on');
+  updateLordicons(t);
+}
+
+/* --- Nav --- */
+function navSet(el){
+  document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('on'));
+  el.classList.add('on');
+  updateNavIcons();
+}
+
+/* --- Ripple --- */
+function ripple(el){
+  const c=document.createElement('span');
+  const r=el.getBoundingClientRect();
+  const theme=document.documentElement.getAttribute('data-theme');
+  const color=theme==='glass'?'rgba(255,255,255,.18)':'rgba(51,153,102,.14)';
+  c.style.cssText=`position:absolute;width:10px;height:10px;border-radius:50%;
+    background:${color};left:50%;top:50%;
+    transform:translate(-50%,-50%) scale(0);
+    animation:rip .55s ease-out forwards;pointer-events:none;z-index:99`;
+  if(!document.getElementById('rip-sty')){
+    const s=document.createElement('style');s.id='rip-sty';
+    s.textContent='@keyframes rip{to{transform:translate(-50%,-50%) scale(22);opacity:0}}';
+    document.head.appendChild(s);
+  }
+  el.style.overflow='hidden';
+  el.appendChild(c);setTimeout(()=>c.remove(),600);
+}
+
+/* --- Page Transition Demo --- */
+function pageTransition(){
+  const c=document.getElementById('cnt');
+  c.style.transition='all .3s cubic-bezier(.25,.46,.45,.94)';
+  c.style.opacity='0';c.style.transform='scale(.97) translateY(12px)';
+  setTimeout(()=>{c.style.opacity='1';c.style.transform='none';},420);
+}
+
+/* --- Bind ripple to interactive cards --- */
+document.querySelectorAll('.mon,.act,.badge-item').forEach(el=>
+  el.addEventListener('click',()=>ripple(el))
+);
+
+/* Bar fill animation on load + init lord-icon colors */
+window.addEventListener('load',()=>{
+  document.querySelectorAll('.bar-fill').forEach(b=>{
+    const w=b.style.width; b.style.width='0';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=w));
+  });
+  /* Init lord-icon colors after they've mounted */
+  setTimeout(()=>{
+    updateLordicons(document.documentElement.getAttribute('data-theme')||'light-neuro');
+  }, 300);
+});
+</script>
+</body>
+</html>

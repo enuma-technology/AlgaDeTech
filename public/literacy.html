@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light-neuro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlgaDeTech — Literasi</title>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/components.css"/>
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+  <style>
+    /* Search bar */
+    .search-wrap{
+      display:flex;gap:10px;padding:0 0 2px;
+    }
+    .search-inner{
+      flex:1;display:flex;align-items:center;gap:10px;
+      background:var(--card);box-shadow:var(--shadow-in);
+      border-radius:var(--r-md);padding:11px 14px;
+      border:1px solid var(--border);
+      transition:border-color .2s,box-shadow .2s;
+    }
+    .search-inner:focus-within{border-color:var(--accent);box-shadow:var(--shadow-in),0 0 0 3px rgba(102,204,153,.12)}
+    [data-theme="glass"] .search-inner{background:rgba(255,255,255,.07);backdrop-filter:blur(16px)}
+    .search-input{flex:1;background:transparent;border:none;outline:none;font-size:14px;color:var(--text);font-family:var(--font-main)}
+    .search-input::placeholder{color:var(--muted)}
+
+    /* Category tabs */
+    .cat-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .cat-row::-webkit-scrollbar{display:none}
+    .cat-chip{
+      padding:7px 16px;border-radius:var(--r-full);font-size:12px;font-weight:700;
+      white-space:nowrap;cursor:pointer;transition:all .2s;flex-shrink:0;
+      background:var(--card);box-shadow:var(--shadow-sm);border:1px solid var(--border);
+      color:var(--muted);
+    }
+    [data-theme="glass"] .cat-chip{background:rgba(255,255,255,.07);backdrop-filter:blur(10px)}
+    .cat-chip.on{background:var(--accent);color:#fff;box-shadow:0 4px 14px var(--glow);border-color:var(--accent)}
+
+    /* Featured article */
+    .featured{
+      background:var(--grad);border-radius:var(--r-xl);overflow:hidden;
+      box-shadow:0 10px 32px var(--glow);position:relative;min-height:160px;
+      display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;
+    }
+    .featured::before{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 100%)}
+    .featured-illo{position:absolute;top:0;right:0;bottom:0;width:55%;display:flex;align-items:center;justify-content:center;opacity:.8}
+    .featured-content{position:relative;z-index:1;padding:16px 18px}
+    .featured-cat{font-size:9px;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+    .featured-title{font-size:17px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:6px}
+    .featured-meta{font-size:11px;color:rgba(255,255,255,.7)}
+
+    /* Article card grid */
+    .article-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .art-card{
+      background:var(--card);border-radius:var(--r-lg);overflow:hidden;
+      box-shadow:var(--shadow);border:1px solid var(--border);
+      cursor:pointer;transition:all .3s;
+    }
+    [data-theme="glass"] .art-card{background:rgba(255,255,255,.07);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.15)}
+    .art-card:hover{transform:translateY(-3px);box-shadow:var(--shadow),0 0 20px var(--glow);border-color:rgba(102,204,153,.24)}
+    .art-illo{height:90px;display:flex;align-items:center;justify-content:center;background:var(--accent-faint)}
+    .art-body{padding:12px}
+    .art-cat{font-size:9px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+    .art-title{font-size:12px;font-weight:700;color:var(--text);line-height:1.4;margin-bottom:6px}
+    .art-meta{font-size:10px;color:var(--muted)}
+
+    /* Species list */
+    .sp-item{
+      display:flex;align-items:center;gap:12px;padding:12px 14px;
+      background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+      border:1px solid var(--border);cursor:pointer;transition:all .2s;
+    }
+    [data-theme="glass"] .sp-item{background:rgba(255,255,255,.07);backdrop-filter:blur(14px)}
+    .sp-item:hover{transform:translateX(4px);box-shadow:var(--shadow-sm),0 0 14px var(--glow)}
+    .sp-avatar{width:44px;height:44px;border-radius:12px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 4px 10px var(--glow)}
+    .sp-info-name{font-size:13px;font-weight:700;color:var(--text)}
+    .sp-info-class{font-size:11px;color:var(--muted);font-style:italic}
+    .sp-status{padding:3px 8px;border-radius:var(--r-full);font-size:10px;font-weight:600;flex-shrink:0}
+  </style>
+</head>
+<body>
+<div class="app pg-enter">
+
+  <!-- ═══ HEADER ═══════════════════════════════════ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="2"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>
+      </div>
+      <div><div class="logo-text">Literasi</div><div class="logo-sub">Edukasi Lingkungan</div></div>
+    </div>
+    <div class="hdr-right">
+      <div class="theme-pill">
+        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')">☀️</button>
+        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')">🌙</button>
+        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')">💎</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="content" id="cnt">
+
+    <!-- ── Search ─────────────────────────────────── -->
+    <div class="search-wrap">
+      <div class="search-inner">
+        <lord-icon src="https://cdn.lordicon.com/msoeawqm.json" trigger="hover" colors="primary:#5b8c72,secondary:#5b8c72" style="width:18px;height:18px"></lord-icon>
+        <input class="search-input" id="search-input" type="text" placeholder="Cari spesies, topik, artikel…" oninput="handleSearch(this.value)"/>
+        <svg id="clear-icon" style="cursor:pointer;display:none;color:var(--muted)" onclick="clearSearch()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+
+    <!-- ── Category tabs ──────────────────────────── -->
+    <div class="cat-row" id="cat-row">
+      <div class="cat-chip on" data-cat="all"     onclick="filterCat('all',this)">📚 Semua</div>
+      <div class="cat-chip"    data-cat="species"  onclick="filterCat('species',this)">🦠 Spesies</div>
+      <div class="cat-chip"    data-cat="ecology"  onclick="filterCat('ecology',this)">🌊 Ekologi</div>
+      <div class="cat-chip"    data-cat="howto"    onclick="filterCat('howto',this)">🔬 Panduan</div>
+      <div class="cat-chip"    data-cat="shannon"  onclick="filterCat('shannon',this)">📊 Shannon H'</div>
+    </div>
+
+    <!-- ── Featured ───────────────────────────────── -->
+    <div class="featured rip" id="featured-card" onclick="navigate('article.html?id=featured')">
+      <div class="featured-illo">
+        <svg width="120" height="130" viewBox="0 0 100 110" fill="none" style="filter:drop-shadow(0 4px 12px rgba(0,0,0,.2))">
+          <defs><radialGradient id="bgF" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#c8f0dd"/><stop offset="100%" stop-color="#5aaa7a"/></radialGradient></defs>
+          <ellipse cx="50" cy="60" rx="33" ry="38" fill="url(#bgF)"/>
+          <ellipse cx="41" cy="54" rx="8" ry="9" fill="white"/><ellipse cx="59" cy="54" rx="8" ry="9" fill="white"/>
+          <circle cx="42.5" cy="55.5" r="5" fill="#07301a"/><circle cx="60.5" cy="55.5" r="5" fill="#07301a"/>
+          <circle cx="44" cy="53.5" r="2" fill="white"/><circle cx="62" cy="53.5" r="2" fill="white"/>
+          <path d="M41 67 Q50 74 59 67" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <line x1="50" y1="22" x2="50" y2="35" stroke="#2d8a5e" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M50 24 Q44 14 37 11 Q42 19 50 24" fill="#99ddbb"/>
+          <path d="M50 24 Q56 14 63 11 Q58 19 50 24" fill="#c8f0dd"/>
+        </svg>
+      </div>
+      <div class="featured-content">
+        <div class="featured-cat">Panduan Utama</div>
+        <div class="featured-title">Mengenal Mikroalga sebagai Bioindikator Kualitas Air</div>
+        <div class="featured-meta">AlgaDeTech Guide · 5 menit baca</div>
+      </div>
+    </div>
+
+    <!-- ── Articles grid ──────────────────────────── -->
+    <div id="articles-section">
+      <div class="sec-hdr"><span class="sec-title">Artikel Terbaru</span><span id="art-count" style="font-size:12px;color:var(--muted)"></span></div>
+      <div class="article-grid" id="article-grid">
+        <!-- Skeletons -->
+        <div style="border-radius:var(--r-lg);overflow:hidden">
+          <div style="height:90px" class="skel"></div>
+          <div style="padding:12px;display:flex;flex-direction:column;gap:6px">
+            <div style="height:10px;width:40%" class="skel"></div>
+            <div style="height:14px;width:90%" class="skel"></div>
+            <div style="height:10px;width:60%" class="skel"></div>
+          </div>
+        </div>
+        <div style="border-radius:var(--r-lg);overflow:hidden">
+          <div style="height:90px" class="skel"></div>
+          <div style="padding:12px;display:flex;flex-direction:column;gap:6px">
+            <div style="height:10px;width:40%" class="skel"></div>
+            <div style="height:14px;width:90%" class="skel"></div>
+            <div style="height:10px;width:60%" class="skel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Species list ────────────────────────────── -->
+    <div id="species-section" style="display:none">
+      <div class="sec-hdr"><span class="sec-title">Ensiklopedia Spesies</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px" id="species-list"></div>
+    </div>
+
+    <div style="height:6px"></div>
+  </div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
+<nav class="bnav">
+  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Beranda</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Peta</span>
+  </div>
+  <div class="fab-wrap" onclick="navigate('detect.html')">
+    <div class="fab">
+      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+    </div>
+    <span class="fab-lbl">Deteksi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this)" data-nav="lit">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Literasi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
+    <div class="nav-ind"></div>
+    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <span class="nl">Profil</span>
+  </div>
+</nav>
+
+<script>
+const STATIC_ARTICLES = [
+  { id:'a1', cat:'ecology',  emoji:'🌊', title:'Eutrofikasi: Ancaman Diam Sungai Kita', meta:'Ekologi · 4 min', tags:['eutrofikasi','nutrisi','fosfat'] },
+  { id:'a2', cat:'species',  emoji:'🦠', title:'Euglena sp.: Bioindikator Pencemaran Organik', meta:'Spesies · 3 min', tags:['euglena','bioindikator'] },
+  { id:'a3', cat:'howto',    emoji:'🔬', title:'Cara Membaca Sampel Foldscope yang Baik', meta:'Panduan · 5 min', tags:['foldscope','sampling','panduan'] },
+  { id:'a4', cat:'shannon',  emoji:'📊', title:'Memahami Indeks Shannon-Wiener untuk Awam', meta:'Shannon H\' · 6 min', tags:['shannon','indeks','diversitas'] },
+  { id:'a5', cat:'species',  emoji:'🌿', title:'Chlorophyceae: Tanda Ekosistem Perairan Sehat', meta:'Spesies · 3 min', tags:['chlorophyceae','sehat'] },
+  { id:'a6', cat:'ecology',  emoji:'💧', title:'Cara Kerja River Health Score AlgaDeTech', meta:'Ekologi · 4 min', tags:['river health score','algoritma'] },
+  { id:'a7', cat:'howto',    emoji:'📱', title:'Panduan Lengkap Penggunaan AlgaDeTech', meta:'Panduan · 7 min', tags:['panduan','tutorial'] },
+  { id:'a8', cat:'species',  emoji:'🔵', title:'Cyanobacteria: Kenali Sebelum Terlambat', meta:'Spesies · 4 min', tags:['cyanobacteria','racun','eutrofikasi'] },
+];
+const STATIC_SPECIES = [
+  { id:'s1', emoji:'🟢', name:'Chlorella vulgaris', klass:'Chlorophyceae', status:'Indikator Sehat', statusClass:'tag-good' },
+  { id:'s2', emoji:'🟡', name:'Euglena sp.', klass:'Euglenophyta', status:'Organik Tinggi', statusClass:'tag-warn' },
+  { id:'s3', emoji:'🔵', name:'Spirogyra sp.', klass:'Zygnematophyceae', status:'Netral', statusClass:'tag-info' },
+  { id:'s4', emoji:'🔴', name:'Microcystis sp.', klass:'Cyanobacteria', status:'Eutrofikasi', statusClass:'tag-bad' },
+  { id:'s5', emoji:'🟢', name:'Scenedesmus sp.', klass:'Chlorophyceae', status:'Indikator Sehat', statusClass:'tag-good' },
+  { id:'s6', emoji:'🟡', name:'Oscillatoria sp.', klass:'Cyanobacteria', status:'Pencemaran Organik', statusClass:'tag-warn' },
+];
+
+let currentCat = 'all', searchQ = '';
+
+function filterCat(cat, el) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  renderContent();
+}
+
+function handleSearch(q) {
+  searchQ = q.toLowerCase();
+  document.getElementById('clear-icon').style.display = q ? 'block' : 'none';
+  renderContent();
+}
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  handleSearch('');
+}
+
+function renderContent() {
+  const showSpecies = currentCat === 'species';
+  document.getElementById('articles-section').style.display = showSpecies ? 'none' : 'block';
+  document.getElementById('species-section').style.display  = showSpecies ? 'block' : 'none';
+  if (showSpecies) {
+    renderSpecies();
+  } else {
+    renderArticles();
+  }
+}
+
+function renderArticles() {
+  let arts = STATIC_ARTICLES;
+  if (currentCat !== 'all') arts = arts.filter(a => a.cat === currentCat);
+  if (searchQ) arts = arts.filter(a => a.title.toLowerCase().includes(searchQ) || a.tags?.some(t => t.includes(searchQ)));
+  document.getElementById('art-count').textContent = `${arts.length} artikel`;
+  const grid = document.getElementById('article-grid');
+  if (!arts.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📚</div><div class="empty-title">Artikel tidak ditemukan</div></div>`;
+    return;
+  }
+  grid.innerHTML = arts.map(a => `
+    <div class="art-card rip" onclick="navigate('article.html?id=${a.id}')">
+      <div class="art-illo"><div style="font-size:36px">${a.emoji}</div></div>
+      <div class="art-body">
+        <div class="art-cat">${catLabel(a.cat)}</div>
+        <div class="art-title">${a.title}</div>
+        <div class="art-meta">${a.meta}</div>
+      </div>
+    </div>`).join('');
+  bindRipples();
+}
+
+function renderSpecies() {
+  let spp = STATIC_SPECIES;
+  if (searchQ) spp = spp.filter(s => s.name.toLowerCase().includes(searchQ) || s.klass.toLowerCase().includes(searchQ));
+  const list = document.getElementById('species-list');
+  if (!spp.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🦠</div><div class="empty-title">Spesies tidak ditemukan</div></div>`;
+    return;
+  }
+  list.innerHTML = spp.map(s => `
+    <div class="sp-item rip" onclick="navigate('article.html?species=${s.id}')">
+      <div class="sp-avatar">${s.emoji}</div>
+      <div style="flex:1"><div class="sp-info-name">${s.name}</div><div class="sp-info-class">${s.klass}</div></div>
+      <span class="sp-status ${s.statusClass}">${s.status}</span>
+    </div>`).join('');
+  bindRipples();
+}
+
+function catLabel(c) {
+  const m = {ecology:'🌊 Ekologi',species:'🦠 Spesies',howto:'🔬 Panduan',shannon:'📊 Shannon H\''};
+  return m[c] || c;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderArticles();
+  /* Handle search query from URL */
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { document.getElementById('search-input').value = q; handleSearch(q); }
+});
+</script>
+</body>
+</html>

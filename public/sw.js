@@ -1,0 +1,217 @@
+/* AlgaDeTech Service Worker — offline-first PWA */
+
+const CACHE_VER   = 'algadetech-v2';
+const STATIC_VER  = 'algadetech-static-v2';
+const DYNAMIC_VER = 'algadetech-dynamic-v2';
+
+/* Core shell — cached on install; always served from cache */
+const SHELL_ASSETS = [
+  '/',
+  '/index.html',
+  '/auth.html',
+  '/onboarding.html',
+  '/detect.html',
+  '/map.html',
+  '/literacy.html',
+  '/article.html',
+  '/profile.html',
+  '/styles/tokens.css',
+  '/styles/components.css',
+  '/js/app.js',
+  '/js/firebase.js',
+  '/js/auth.js',
+  '/js/db.js',
+  '/manifest.json',
+];
+
+/* External CDN resources cached on first use */
+const CDN_ORIGINS = [
+  'cdn.lordicon.com',
+  'unpkg.com',
+  'cdnjs.cloudflare.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+  'a.tile.openstreetmap.org',
+  'b.tile.openstreetmap.org',
+  'c.tile.openstreetmap.org',
+  'cartodb-basemaps-a.global.ssl.fastly.net',
+  'cartodb-basemaps-b.global.ssl.fastly.net',
+  'cartodb-basemaps-c.global.ssl.fastly.net',
+];
+
+/* Firebase hosts — always network-first, never cache API calls */
+const FIREBASE_ORIGINS = [
+  'firebaseapp.com',
+  'googleapis.com',
+  'firebasestorage.googleapis.com',
+  'identitytoolkit.googleapis.com',
+];
+
+/* ─── Install ────────────────────────────────────────────────── */
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(STATIC_VER)
+      .then(cache => cache.addAll(SHELL_ASSETS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+/* ─── Activate ───────────────────────────────────────────────── */
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys
+          .filter(k => k !== STATIC_VER && k !== DYNAMIC_VER)
+          .map(k => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+/* ─── Fetch ──────────────────────────────────────────────────── */
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  /* Skip non-GET requests */
+  if (request.method !== 'GET') return;
+
+  /* Skip Firebase / Cloud Function calls — always online */
+  if (FIREBASE_ORIGINS.some(o => url.hostname.includes(o))) return;
+  if (url.pathname.startsWith('/detect')) {
+    /* Inference endpoint — no caching */
+    if (url.hostname !== location.hostname) return;
+  }
+
+  /* Shell assets — cache-first */
+  if (url.hostname === location.hostname) {
+    event.respondWith(cacheFirst(request, STATIC_VER));
+    return;
+  }
+
+  /* CDN assets — stale-while-revalidate */
+  if (CDN_ORIGINS.some(o => url.hostname.includes(o))) {
+    event.respondWith(staleWhileRevalidate(request, DYNAMIC_VER));
+    return;
+  }
+
+  /* Leaflet map tiles — network-first with dynamic cache fallback */
+  if (url.pathname.endsWith('.png') && CDN_ORIGINS.some(o => url.hostname.includes(o))) {
+    event.respondWith(networkFirst(request, DYNAMIC_VER));
+    return;
+  }
+});
+
+/* ─── Strategies ─────────────────────────────────────────────── */
+
+async function cacheFirst(request, cacheName) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(cacheName);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    /* Offline fallback for navigation requests */
+    if (request.mode === 'navigate') {
+      return caches.match('/index.html');
+    }
+    return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+  }
+}
+
+async function networkFirst(request, cacheName) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(cacheName);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(request);
+    return cached || new Response('Offline', { status: 503 });
+  }
+}
+
+async function staleWhileRevalidate(request, cacheName) {
+  const cache   = await caches.open(cacheName);
+  const cached  = await cache.match(request);
+  const fetchPromise = fetch(request).then(response => {
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  }).catch(() => null);
+
+  return cached || await fetchPromise || new Response('Offline', { status: 503 });
+}
+
+/* ─── Background Sync ────────────────────────────────────────── */
+self.addEventListener('sync', event => {
+  if (event.tag === 'sync-pending-samples') {
+    event.waitUntil(syncPendingSamples());
+  }
+});
+
+async function syncPendingSamples() {
+  /* Pending samples are stored in IndexedDB by db.js when offline.
+     On reconnect, this sync tag is triggered to re-upload them. */
+  const clients = await self.clients.matchAll();
+  clients.forEach(client => client.postMessage({ type: 'SYNC_PENDING' }));
+}
+
+/* ─── Push Notifications ─────────────────────────────────────── */
+self.addEventListener('push', event => {
+  const data = event.data?.json() ?? {};
+  const title   = data.title   ?? 'AlgaDeTech';
+  const body    = data.body    ?? 'Ada pembaruan baru di AlgaDeTech.';
+  const icon    = data.icon    ?? '/assets/icons/icon-192.png';
+  const badge   = data.badge   ?? '/assets/icons/icon-72.png';
+  const tag     = data.tag     ?? 'algadetech-notif';
+  const url     = data.url     ?? '/index.html';
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon,
+      badge,
+      tag,
+      data: { url },
+      vibrate: [200, 100, 200],
+      actions: [
+        { action: 'open',    title: 'Buka Aplikasi' },
+        { action: 'dismiss', title: 'Tutup' },
+      ],
+    })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  if (event.action === 'dismiss') return;
+
+  const url = event.notification.data?.url ?? '/index.html';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const existing = list.find(c => c.url.includes(url) && 'focus' in c);
+      if (existing) return existing.focus();
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })
+  );
+});
+
+/* ─── Message handling ───────────────────────────────────────── */
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+  if (event.data?.type === 'CACHE_URLS') {
+    const urls = event.data.urls ?? [];
+    event.waitUntil(
+      caches.open(DYNAMIC_VER).then(cache => cache.addAll(urls))
+    );
+  }
+});

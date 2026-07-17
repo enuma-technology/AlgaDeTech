@@ -1,0 +1,134 @@
+/* ================================================================
+   AlgaDeTech — Design Tokens
+   3 themes: light-neuro | dark-neuro | glass
+   All pages import this file first.
+   ================================================================ */
+
+:root, [data-theme="light-neuro"] {
+  --bg:            #e4f2eb;
+  --bg2:           #daeee3;
+  --card:          #e4f2eb;
+  --sh-dark:       #bdd4c6;
+  --sh-light:      #ffffff;
+  --text:          #07301a;
+  --text2:         #2a6644;
+  --muted:         #5b8c72;
+  --accent:        #339966;
+  --accent2:       #66cc99;
+  --accent-faint:  rgba(51,153,102,.10);
+  --border:        rgba(51,153,102,.14);
+  --shadow:        6px 6px 14px var(--sh-dark), -6px -6px 14px var(--sh-light);
+  --shadow-in:     inset 4px 4px 10px var(--sh-dark), inset -4px -4px 10px var(--sh-light);
+  --shadow-sm:     3px 3px 7px var(--sh-dark), -3px -3px 7px var(--sh-light);
+  --glow:          rgba(102,204,153,.35);
+  --grad:          linear-gradient(135deg,#339966,#66cc99);
+  --grad-bg:       linear-gradient(160deg,#d3feea 0%,#e4f2eb 100%);
+  --nav-bg:        #e4f2eb;
+
+  /* Resolved hex for JS (lord-icon colors) */
+  --accent-hex:    #339966;
+  --accent2-hex:   #66cc99;
+  --muted-hex:     #5b8c72;
+}
+
+[data-theme="dark-neuro"] {
+  --bg:            #112b1a;
+  --bg2:           #0d2215;
+  --card:          #122c1b;
+  --sh-dark:       #09180f;
+  --sh-light:      #1c4028;
+  --text:          #dffaed;
+  --text2:         #a8e8c4;
+  --muted:         #6dc494;
+  --accent:        #66cc99;
+  --accent2:       #99ddbb;
+  --accent-faint:  rgba(102,204,153,.12);
+  --border:        rgba(102,204,153,.18);
+  --shadow:        5px 5px 13px var(--sh-dark), -5px -5px 13px var(--sh-light);
+  --shadow-in:     inset 4px 4px 10px var(--sh-dark), inset -4px -4px 10px var(--sh-light);
+  --shadow-sm:     3px 3px 7px var(--sh-dark), -3px -3px 7px var(--sh-light);
+  --glow:          rgba(102,204,153,.30);
+  --grad:          linear-gradient(135deg,#339966,#66cc99);
+  --grad-bg:       linear-gradient(160deg,#1c4028 0%,#112b1a 100%);
+  --nav-bg:        #112b1a;
+
+  --accent-hex:    #66cc99;
+  --accent2-hex:   #99ddbb;
+  --muted-hex:     #6dc494;
+}
+
+[data-theme="glass"] {
+  --bg:            #07301a;
+  --bg2:           #07301a;
+  --card:          rgba(255,255,255,.07);
+  --sh-dark:       rgba(0,0,0,.35);
+  --sh-light:      rgba(255,255,255,.04);
+  --text:          #f0fff8;
+  --text2:         #99e8bb;
+  --muted:         #6db890;
+  --accent:        #66cc99;
+  --accent2:       #99ddbb;
+  --accent-faint:  rgba(102,204,153,.10);
+  --border:        rgba(255,255,255,.14);
+  --shadow:        0 8px 32px rgba(0,0,0,.3);
+  --shadow-in:     inset 0 1px 0 rgba(255,255,255,.08);
+  --shadow-sm:     0 4px 16px rgba(0,0,0,.25);
+  --glow:          rgba(102,204,153,.4);
+  --grad:          linear-gradient(135deg,#339966,#66cc99);
+  --grad-bg:       linear-gradient(135deg,#07301a 0%,#1a6644 55%,#339966 100%);
+  --nav-bg:        rgba(7,48,26,.75);
+
+  --accent-hex:    #66cc99;
+  --accent2-hex:   #d3feea;
+  --muted-hex:     #6db890;
+}
+
+/* ── Typography ─────────────────────────────────── */
+:root {
+  --fs-xs:   10px;
+  --fs-sm:   12px;
+  --fs-base: 14px;
+  --fs-md:   16px;
+  --fs-lg:   18px;
+  --fs-xl:   22px;
+  --fs-2xl:  28px;
+
+  --fw-normal: 400;
+  --fw-med:    500;
+  --fw-semi:   600;
+  --fw-bold:   700;
+  --fw-black:  800;
+
+  --lh-tight:  1.2;
+  --lh-snug:   1.45;
+  --lh-normal: 1.6;
+
+  --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Spacing ─────────────────────────────────────── */
+:root {
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+}
+
+/* ── Radius ──────────────────────────────────────── */
+:root {
+  --r-sm:  8px;
+  --r-md:  14px;
+  --r-lg:  20px;
+  --r-xl:  24px;
+  --r-full: 9999px;
+}
+
+/* ── Transitions ─────────────────────────────────── */
+:root {
+  --t-fast:   .15s ease;
+  --t-base:   .25s ease;
+  --t-slow:   .38s cubic-bezier(.25,.46,.45,.94);
+}
