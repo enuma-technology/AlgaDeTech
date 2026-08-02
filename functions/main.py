@@ -35,6 +35,7 @@ import os
 import io
 import math
 import time
+import base64
 import logging
 from collections import Counter
 from typing import Any
@@ -170,13 +171,34 @@ def detect(req):
     if req.method != "POST":
         return jsonify({"error": "Method not allowed"}), 405
 
-    # ── Read image ─────────────────────────────────────────────────────────────
-    if "image" not in req.files:
-        return jsonify({"error": "No image file provided. Send multipart/form-data with key 'image'."}), 400
+    # ── Read image (accepts JSON base64 OR multipart/form-data) ────────────────
+    img_bytes = None
+    uid       = "anonymous"
 
-    img_file = req.files["image"]
+    if req.is_json:
+        # Web client sends { "image": "<base64>", "uid": "..." }
+        payload = req.get_json(silent=True) or {}
+        uid     = payload.get("uid", "anonymous")
+        b64     = payload.get("image", "")
+        if not b64:
+            return jsonify({"error": "No image provided. Send JSON { image: <base64> }."}), 400
+        # Strip data-URI prefix if present
+        if "," in b64 and b64.strip().startswith("data:"):
+            b64 = b64.split(",", 1)[1]
+        try:
+            img_bytes = base64.b64decode(b64)
+        except Exception as exc:
+            logger.warning("Failed to decode base64: %s", exc)
+            return jsonify({"error": "Invalid base64 image."}), 422
+    elif "image" in req.files:
+        # Multipart form-data with key 'image'
+        uid       = req.form.get("uid", "anonymous")
+        img_bytes = req.files["image"].read()
+    else:
+        return jsonify({"error": "No image provided."}), 400
+
     try:
-        pil_img = Image.open(io.BytesIO(img_file.read())).convert("RGB")
+        pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
     except Exception as exc:
         logger.warning("Failed to open image: %s", exc)
         return jsonify({"error": "Invalid image file."}), 422
@@ -232,20 +254,23 @@ def detect(req):
     label        = health_label(score)
     dominant     = species_list[0]["name"] if species_list else "—"
 
-    # ── Response ───────────────────────────────────────────────────────────────
+    # ── Response (flat shape — matches frontend detect.html / db.js) ───────────
     logger.info(
         "uid=%s detections=%d species=%d H'=%.2f score=%d label=%s eutrophic=%s time=%dms",
-        req.form.get("uid", "anonymous"),
-        total_count, len(species_list), h, score, label, eutro, elapsed_ms,
+        uid, total_count, len(species_list), h, score, label, eutro, elapsed_ms,
     )
 
     return jsonify({
-        "species":          species_list,
-        "totalCount":       total_count,
+        # Flat arrays, index-aligned — species[i] ↔ counts[i] ↔ confidences[i]
+        "species":          [s["name"] for s in species_list],
+        "counts":           [s["count"] for s in species_list],
+        "confidences":      [s["confidence"] for s in species_list],
+        "indicators":       [s["indicator"] for s in species_list],
+        "totalDetected":    total_count,
         "shannonH":         h,
         "healthScore":      score,
         "healthLabel":      label,
         "eutrophicFlag":    eutro,
-        "dominantSpecies":  dominant,
+        "dominantGenus":    dominant,
         "processingTimeMs": elapsed_ms,
     }), 200

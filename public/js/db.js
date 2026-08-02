@@ -16,8 +16,12 @@ const DB = (() => {
     await storageRef.put(imageFile);
     const imageUrl = await storageRef.getDownloadURL();
 
-    /* 2. Calculate River Health Score from detection result */
-    const healthScore = _calcHealthScore(detectionResult);
+    /* 2. River Health Score — trust the Cloud Function's composite score when
+       present (it factors dominance + richness); otherwise compute locally. */
+    const healthScore = (typeof detectionResult.healthScore === 'number')
+      ? detectionResult.healthScore
+      : _calcHealthScore(detectionResult);
+    const healthLabel = detectionResult.healthLabel || _healthLabel(healthScore);
 
     /* 3. Write to Firestore */
     const sampleData = {
@@ -30,9 +34,10 @@ const DB = (() => {
       species:        detectionResult.species       || [],
       counts:         detectionResult.counts        || [],
       confidences:    detectionResult.confidences   || [],
+      indicators:     detectionResult.indicators    || [],
       shannonH:       detectionResult.shannonH      || 0,
       healthScore:    healthScore,
-      healthLabel:    _healthLabel(healthScore),
+      healthLabel:    healthLabel,
       dominantGenus:  detectionResult.dominantGenus || null,
       eutrophicFlag:  detectionResult.eutrophicFlag || false,
       totalDetected:  detectionResult.totalDetected || 0

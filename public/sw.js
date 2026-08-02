@@ -1,8 +1,8 @@
 /* AlgaDeTech Service Worker — offline-first PWA */
 
-const CACHE_VER   = 'algadetech-v2';
-const STATIC_VER  = 'algadetech-static-v2';
-const DYNAMIC_VER = 'algadetech-dynamic-v2';
+const CACHE_VER   = 'algadetech-v3';
+const STATIC_VER  = 'algadetech-static-v3';
+const DYNAMIC_VER = 'algadetech-dynamic-v3';
 
 /* Core shell — cached on install; always served from cache */
 const SHELL_ASSETS = [

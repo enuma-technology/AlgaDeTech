@@ -378,19 +378,23 @@ async function startDetection() {
   const loc = document.getElementById('loc-input').value.trim() || 'Lokasi Tidak Diketahui';
   showProcessing(true);
 
-  /* Call Cloud Function inference endpoint */
+  /* Call Cloud Function inference endpoint via Hosting rewrite (/detect-api).
+     Falls back to mock data if the function is not yet deployed / offline. */
   try {
+    const uid    = firebase.auth().currentUser?.uid || 'anonymous';
     const base64 = await fileToBase64(selectedFile);
-    const resp   = await fetch('https://YOUR_REGION-YOUR_PROJECT_ID.cloudfunctions.net/detect', {
+    const resp   = await fetch('/detect-api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: base64 })
+      body: JSON.stringify({ image: base64, uid })
     });
-    if (!resp.ok) throw new Error('Inference error');
+    if (!resp.ok) throw new Error('Inference error ' + resp.status);
     const raw = await resp.json();
+    if (raw.error) throw new Error(raw.error);
     detectionResult = { ...raw, locationName: loc, coords: userCoords };
-  } catch {
+  } catch (err) {
     /* Fallback: mock result for demo/offline testing */
+    console.warn('Inference fallback to mock:', err.message);
     detectionResult = _mockResult(loc);
   }
 

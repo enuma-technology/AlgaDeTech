@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ── Users ──────────────────────────────────────────────
+       Setiap user hanya boleh baca/tulis dokumennya sendiri. */
+    match /users/{uid} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    /* ── Samples (data sampling mikroalga) ──────────────────
+       Publik boleh baca (untuk peta crowdsensing).
+       Hanya pemilik yang boleh membuat/mengubah/menghapus. */
+    match /samples/{sampleId} {
+      allow read:   if true;
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if request.auth != null
+                    && resource.data.uid == request.auth.uid;
+    }
+
+    /* ── Articles & Species (konten literasi) ───────────────
+       Baca publik. Tulis hanya lewat Admin SDK (server/seed). */
+    match /articles/{id} {
+      allow read:  if true;
+      allow write: if false;
+    }
+    match /species/{id} {
+      allow read:  if true;
+      allow write: if false;
+    }
+  }
+}
