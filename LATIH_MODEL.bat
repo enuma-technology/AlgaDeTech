@@ -12,24 +12,37 @@ echo Skrip ini akan: pasang kebutuhan - unduh dataset Kaggle -
 echo latih model - export ke public\models\ - (opsional) deploy.
 echo.
 
-REM ── 1) Cari Python ──────────────────────────────────────────
+REM ── 1) Cari Python ASLI (tolak alias palsu Microsoft Store) ──
+REM    Verifikasi dengan menjalankan perintah nyata, bukan sekadar "where".
 set "PY="
-where python >nul 2>&1 && set "PY=python"
-if not defined PY ( where py >nul 2>&1 && set "PY=py -3" )
+set "T="
+for /f "delims=" %%v in ('py -3 -c "print(42)" 2^>nul') do set "T=%%v"
+if "!T!"=="42" set "PY=py -3"
 
 if not defined PY (
-  echo Python belum terpasang. Mencoba memasang lewat winget...
+  set "T="
+  for /f "delims=" %%v in ('python -c "print(42)" 2^>nul') do set "T=%%v"
+  if "!T!"=="42" set "PY=python"
+)
+
+if not defined PY (
+  echo Python asli belum terpasang ^(yang ada hanya alias Microsoft Store^).
+  echo Memasang Python 3.12 lewat winget...
   echo.
-  winget install -e --id Python.Python.3.12 --silent --accept-source-agreements --accept-package-agreements
+  winget install -e --id Python.Python.3.12 --scope user --silent --accept-source-agreements --accept-package-agreements
   echo.
   echo ------------------------------------------------------------
   echo  Python selesai dipasang.
-  echo  TUTUP jendela ini, lalu jalankan lagi LATIH_MODEL.bat
+  echo  PENTING: TUTUP jendela ini, lalu jalankan lagi LATIH_MODEL.bat
+  echo  ^(PATH baru hanya aktif di jendela baru^)
   echo ------------------------------------------------------------
+  echo.
+  echo  Bila masih gagal: buka Settings ^> Apps ^> Advanced app settings ^>
+  echo  App execution aliases, lalu MATIKAN "python.exe" dan "python3.exe".
   pause
   exit /b
 )
-echo [OK] Python ditemukan: !PY!
+echo [OK] Python asli ditemukan: !PY!
 
 REM ── 2) Virtual environment ──────────────────────────────────
 set "VENV=%~dp0ml\.venv"
@@ -38,6 +51,13 @@ if not exist "!VENV!\Scripts\python.exe" (
   !PY! -m venv "!VENV!"
 )
 set "VPY=!VENV!\Scripts\python.exe"
+if not exist "!VPY!" (
+  echo [X] Gagal membuat virtual environment.
+  echo     Coba jalankan manual untuk melihat error:
+  echo        !PY! -m venv "!VENV!"
+  pause & exit /b
+)
+echo [OK] Virtual environment siap.
 
 REM ── 3) Pasang dependensi ────────────────────────────────────
 echo [..] Memasang dependensi ^(sekali saja; unduh PyTorch bisa besar/lama^)...
