@@ -6,10 +6,26 @@ supaya fitur **Scan** di aplikasi bisa mendeteksi spesies secara nyata.
 Arsitektur inference: **di browser (ONNX Runtime Web)** — tidak perlu server maupun
 Blaze plan. Model `.onnx` cukup diletakkan di `public/models/` lalu di-deploy.
 
-> ⭐ **Cara termudah:** buka **`ml/AlgaDeTech_Training_Colab.ipynb`** di
+> ⭐ **Cara termudah (Windows, sekali klik):** klik dua kali **`LATIH_MODEL.bat`** di folder
+> proyek. Skrip otomatis memasang Python (bila belum ada), membuat virtual environment,
+> memasang dependensi, mengunduh dataset Kaggle, melatih, meng-export ke `public/models/`,
+> lalu menawarkan deploy. Kamu hanya perlu menaruh `kaggle.json` di `%USERPROFILE%\.kaggle\`.
+>
+> ⭐ **Tanpa GPU / lebih cepat:** buka **`ml/AlgaDeTech_Training_Colab.ipynb`** di
 > [Google Colab](https://colab.research.google.com) (GPU gratis) dan jalankan sel dari atas
-> ke bawah. Notebook mendukung dataset **klasifikasi** (folder per spesies, **tanpa anotasi**)
-> maupun **deteksi**. Panduan manual di bawah untuk yang ingin menjalankan di mesin sendiri.
+> ke bawah.
+>
+> Keduanya mendukung dataset **klasifikasi** (folder per spesies, **tanpa anotasi**) maupun
+> **deteksi**. Panduan manual di bawah untuk kontrol penuh.
+
+## 🖱️ Opsi Sekali-Klik (Windows)
+
+1. (Sekali) Simpan `kaggle.json` ke `%USERPROFILE%\.kaggle\` — token dari kaggle.com → Account → Create New API Token.
+2. Klik dua kali **`LATIH_MODEL.bat`**.
+3. Masukkan slug dataset (mis. `mescheb/algae-classification`) dan jumlah epoch → tunggu selesai.
+
+> Catatan: pemasangan pertama mengunduh PyTorch (bisa >1 GB). Tanpa GPU, pelatihan
+> **klasifikasi** tetap jalan tapi lebih lambat — kecilkan epoch bila perlu.
 
 ---
 

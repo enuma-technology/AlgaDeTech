@@ -1,6 +1,7 @@
 # Pipeline pelatihan AlgaDeTech — jalankan di mesin ber-GPU atau Google Colab
 ultralytics==8.3.40
 kaggle==1.6.17
+split-folders==0.5.1
 opencv-python==4.10.0.84
 Pillow==10.4.0
 numpy==1.26.4
