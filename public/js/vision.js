@@ -164,6 +164,13 @@ const Vision = (() => {
     const out    = await session.run(feeds);
     const output = out[session.outputNames[0]];
 
+    /* Deteksi tipe model dari bentuk output:
+       - Klasifikasi (YOLOv8-cls): dims = [1, nc]        → 1 gambar = 1 spesies dominan
+       - Deteksi     (YOLOv8):     dims = [1, 4+nc, 8400] → banyak objek + kotak */
+    if (output.dims.length === 2) {
+      return _decodeClassify(output, confThres);
+    }
+
     /* YOLOv8 output: [1, 4+nc, 8400] → transpose ke [8400, 4+nc] */
     const [_, ch, na] = output.dims;   // ch = 4 + numClasses
     const nc = ch - 4;
@@ -202,6 +209,37 @@ const Vision = (() => {
       });
 
     return { species, counts: countArr, confidences: confArr, totalDetected: kept.length };
+  }
+
+  /* Decode model KLASIFIKASI (YOLOv8-cls): output [1, nc] berisi probabilitas.
+     Ambil kelas di atas ambang (atau top-3). Karena 1 gambar = komposisi 1 bidang
+     mikroskop, jumlah "sel" didekati dari proporsi probabilitas. */
+  function _decodeClassify(output, thres) {
+    const probs = output.data;
+    const nc    = probs.length;
+
+    /* Softmax bila output belum ternormalisasi */
+    let sum = 0; for (let i = 0; i < nc; i++) sum += probs[i];
+    let p = probs;
+    if (Math.abs(sum - 1) > 0.05) {
+      const exps = Array.from(probs, v => Math.exp(v));
+      const es = exps.reduce((a, b) => a + b, 0);
+      p = exps.map(v => v / es);
+    }
+
+    /* Urutkan & ambil kandidat teratas */
+    const idx = Array.from({ length: nc }, (_, i) => i).sort((a, b) => p[b] - p[a]);
+    const top = idx.filter(i => p[i] >= Math.max(0.12, thres * 0.4)).slice(0, 3);
+    const chosen = top.length ? top : [idx[0]];
+
+    const species = [], counts = [], confidences = [];
+    chosen.forEach(i => {
+      species.push(_labels?.[i] ?? `class_${i}`);
+      counts.push(Math.max(1, Math.round(p[i] * 100)));   // proporsi → dugaan kelimpahan
+      confidences.push(+p[i].toFixed(3));
+    });
+
+    return { species, counts, confidences, totalDetected: counts.reduce((a, b) => a + b, 0), mode: 'classify' };
   }
 
   /* ══════════════════════════════════════════════════════════════

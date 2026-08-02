@@ -6,6 +6,11 @@ supaya fitur **Scan** di aplikasi bisa mendeteksi spesies secara nyata.
 Arsitektur inference: **di browser (ONNX Runtime Web)** — tidak perlu server maupun
 Blaze plan. Model `.onnx` cukup diletakkan di `public/models/` lalu di-deploy.
 
+> ⭐ **Cara termudah:** buka **`ml/AlgaDeTech_Training_Colab.ipynb`** di
+> [Google Colab](https://colab.research.google.com) (GPU gratis) dan jalankan sel dari atas
+> ke bawah. Notebook mendukung dataset **klasifikasi** (folder per spesies, **tanpa anotasi**)
+> maupun **deteksi**. Panduan manual di bawah untuk yang ingin menjalankan di mesin sendiri.
+
 ---
 
 ## Alur Singkat
