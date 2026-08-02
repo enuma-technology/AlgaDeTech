@@ -1,0 +1,11 @@
+# Pastikan file batch Windows selalu CRLF (agar bisa diklik langsung)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Skrip/teks lain biarkan LF
+*.js   text eol=lf
+*.py   text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
