@@ -14,6 +14,7 @@
   <script src="js/firebase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/db.js"></script>
+  <script src="js/vision.js"></script>
   <script src="js/app.js"></script>
   <style>
     /* Upload zone */
@@ -108,6 +109,15 @@
     .rh-label{font-size:14px;font-weight:700;color:rgba(255,255,255,.9);margin-bottom:4px}
     .rh-desc{font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;max-width:180px}
     .rh-shannon{font-size:11px;color:rgba(255,255,255,.75);margin-top:6px}
+
+    /* Water quality panel */
+    .water-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+    .water-stat{background:var(--bg);border-radius:var(--r-md);padding:12px 8px;text-align:center;box-shadow:var(--shadow-in)}
+    .ws-val{font-size:20px;font-weight:800;color:var(--accent);line-height:1}
+    .ws-lbl{font-size:10px;color:var(--muted);margin-top:5px;font-weight:600}
+    .water-cast{font-size:12px;color:var(--text);margin-top:12px;padding:9px 12px;background:var(--bg);border-radius:var(--r-sm);text-align:center;box-shadow:var(--shadow-in)}
+    .species-note{font-size:12px;color:var(--muted);line-height:1.55;padding:12px 14px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-md);margin-bottom:10px}
+    .sp-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
   </style>
 </head>
 <body>
@@ -219,9 +229,24 @@
         </svg>
       </div>
 
+      <!-- Analisis Kualitas Air (kekeruhan) -->
+      <div class="card" id="water-card" style="padding:16px 18px;display:none">
+        <div class="sec-lbl">
+          <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+          Analisis Kualitas Air
+        </div>
+        <div class="water-grid">
+          <div class="water-stat"><div class="ws-val" id="water-clarity">—</div><div class="ws-lbl">Kejernihan</div></div>
+          <div class="water-stat"><div class="ws-val" id="water-turb">—</div><div class="ws-lbl">Kekeruhan</div></div>
+          <div class="water-stat"><div class="ws-val" id="water-bloom">—</div><div class="ws-lbl">Risiko Alga</div></div>
+        </div>
+        <div class="water-cast" id="water-cast">—</div>
+      </div>
+
       <!-- Species grid -->
       <div>
         <div class="sec-hdr"><span class="sec-title">Spesies Terdeteksi</span><span class="sec-num" id="sp-count" style="font-size:12px;color:var(--muted)">0 spesies</span></div>
+        <div class="species-note" id="species-note" style="display:none"></div>
         <div class="species-grid" id="species-grid"></div>
       </div>
 
@@ -372,29 +397,29 @@ function getLocation() {
   }, () => showToast('Tidak dapat mengakses GPS. Masukkan lokasi manual.'));
 }
 
-/* ── Detection ── */
+/* ── Detection ──
+   Jalur utama: analisis di browser (Vision.buildResult) — analisis kekeruhan
+   air selalu jalan; deteksi spesies aktif otomatis bila model ONNX tersedia.
+   Tidak butuh server/Blaze. */
 async function startDetection() {
   if (!selectedFile) { showToast('Pilih foto terlebih dahulu.'); return; }
   const loc = document.getElementById('loc-input').value.trim() || 'Lokasi Tidak Diketahui';
   showProcessing(true);
 
-  /* Call Cloud Function inference endpoint via Hosting rewrite (/detect-api).
-     Falls back to mock data if the function is not yet deployed / offline. */
   try {
-    const uid    = firebase.auth().currentUser?.uid || 'anonymous';
-    const base64 = await fileToBase64(selectedFile);
-    const resp   = await fetch('/detect-api', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: base64, uid })
-    });
-    if (!resp.ok) throw new Error('Inference error ' + resp.status);
-    const raw = await resp.json();
-    if (raw.error) throw new Error(raw.error);
-    detectionResult = { ...raw, locationName: loc, coords: userCoords };
+    /* Muat bitmap gambar untuk dianalisis */
+    const bitmap = await createImageBitmap(selectedFile);
+
+    /* Ambil daftar spesies dari Firestore untuk deskripsi (sekali, di-cache) */
+    if (!window._speciesDB) {
+      try { window._speciesDB = await DB.getSpeciesList(); }
+      catch { window._speciesDB = []; }
+    }
+
+    detectionResult = await Vision.buildResult(bitmap, loc, userCoords, window._speciesDB);
+    bitmap.close?.();
   } catch (err) {
-    /* Fallback: mock result for demo/offline testing */
-    console.warn('Inference fallback to mock:', err.message);
+    console.warn('Analisis gagal, pakai fallback:', err.message);
     detectionResult = _mockResult(loc);
   }
 
@@ -435,19 +460,46 @@ function renderResults(r) {
   document.getElementById('res-score').textContent   = r.healthScore;
   document.getElementById('res-label').textContent   = r.healthLabel;
   document.getElementById('res-desc').textContent    = _healthDesc(r);
-  document.getElementById('res-shannon').textContent = `Shannon H': ${(r.shannonH||0).toFixed(2)} • ${r.totalDetected||0} sel terdeteksi`;
+  document.getElementById('res-shannon').textContent = (r.species?.length)
+    ? `Shannon H': ${(r.shannonH||0).toFixed(2)} • ${r.totalDetected||0} sel terdeteksi`
+    : `Skor berbasis analisis kekeruhan air`;
 
-  /* Species grid */
+  /* Water quality panel (selalu tampil bila ada data) */
+  if (r.water) {
+    document.getElementById('water-card').style.display = 'block';
+    document.getElementById('water-clarity').textContent = r.water.clarityScore + '%';
+    document.getElementById('water-turb').textContent    = r.water.turbidity;
+    document.getElementById('water-bloom').textContent   = Math.round(r.water.bloomRisk * 100) + '%';
+    document.getElementById('water-cast').textContent    = '💧 Warna dominan: ' + r.water.colorCast;
+  }
+
+  /* Species grid + descriptions */
   const grid = document.getElementById('species-grid');
+  const note = document.getElementById('species-note');
   document.getElementById('sp-count').textContent = `${r.species?.length||0} spesies`;
-  grid.innerHTML = (r.species||[]).map((sp, i) => `
-    <div class="species-card rip" onclick="navigate('literacy.html?q=${encodeURIComponent(sp)}')">
-      <span class="sp-indicator ${_indColor(sp)}"></span>
-      <div class="sp-name">${sp}</div>
-      <div class="sp-genus">${_genus(sp)}</div>
-      <div class="sp-conf">${((r.confidences?.[i]||0)*100).toFixed(0)}% confidence</div>
-      <div class="conf-mini-bar"><div class="conf-mini-fill" style="width:${((r.confidences?.[i]||0)*100)}%"></div></div>
-    </div>`).join('');
+
+  if (r.species?.length) {
+    note.style.display = 'none';
+    grid.innerHTML = r.species.map((sp, i) => {
+      const d = r.descriptions?.[sp];
+      return `
+      <div class="species-card rip" onclick="navigate('literacy.html?q=${encodeURIComponent(_genus(sp))}')">
+        <span class="sp-indicator ${_indColor(sp)}"></span>
+        <div class="sp-name">${sp.replace(/_/g,' ')}</div>
+        <div class="sp-genus">${d?.klass || _genus(sp)}</div>
+        <div class="sp-conf">${((r.confidences?.[i]||0)*100).toFixed(0)}% confidence · ${r.counts?.[i]||0} sel</div>
+        <div class="conf-mini-bar"><div class="conf-mini-fill" style="width:${((r.confidences?.[i]||0)*100)}%"></div></div>
+        ${d?.desc ? `<div class="sp-desc">${d.desc}</div>` : ''}
+      </div>`;
+    }).join('');
+  } else {
+    /* Mode analisis air — model deteksi spesies belum tersedia */
+    grid.innerHTML = '';
+    note.style.display = 'block';
+    note.innerHTML = `🔬 <b>Mode Analisis Kualitas Air</b><br/>
+      Skor kesehatan dihitung dari kekeruhan, warna air, dan indikasi alga pada foto.
+      Deteksi <b>spesies mikroalga</b> otomatis aktif setelah model AI (YOLOv8) diunggah ke aplikasi.`;
+  }
 
   /* Algie interpretation */
   document.getElementById('algie-interpretation').textContent = _algieComment(r);
@@ -486,38 +538,50 @@ function resetDetect() {
 
 /* ── Helpers ── */
 function _mockResult(loc) {
+  /* Fallback bila createImageBitmap/analisis gagal total */
   return {
     locationName: loc, coords: userCoords,
-    species: ['Euglena sp.','Chlorella vulgaris','Spirogyra sp.'],
-    counts:  [18, 12, 6],
-    confidences: [0.91, 0.85, 0.78],
-    shannonH: 1.72, dominantGenus: 'Euglena', eutrophicFlag: false,
-    healthScore: 62, healthLabel: 'Sedang', totalDetected: 36
+    species: [], counts: [], confidences: [], descriptions: {},
+    shannonH: 0, dominantGenus: null, eutrophicFlag: false,
+    healthScore: 50, healthLabel: 'Kurang Baik', totalDetected: 0,
+    source: 'air',
+    water: { clarityScore: 50, turbidityIndex: 50, turbidity: 'Keruh Ringan',
+             bloomRisk: 0, colorCast: 'Tidak terbaca', greenRatio: 0.33, brightness: 0.5 }
   };
 }
 function _healthDesc(r) {
+  if (!r.species?.length && r.water) {
+    return `Air ${r.water.turbidity.toLowerCase()} · kejernihan ${r.water.clarityScore}%. ` +
+      (r.water.bloomRisk > 0.45 ? 'Ada indikasi alga hijau. 🟢' : 'Warna air ' + r.water.colorCast.toLowerCase() + '.');
+  }
   const m = {
     'Baik':            'Ekosistem perairan sehat! Keanekaragaman spesies optimal. 🌿',
-    'Sedang':          `Dominasi ${r.dominantGenus||'—'} terdeteksi. Nutrien dalam batas toleransi.`,
+    'Sedang':          `Dominasi ${(r.dominantGenus||'—')} terdeteksi. Nutrien dalam batas toleransi.`,
     'Kurang Baik':     'Penurunan keanekaragaman. Diperlukan monitoring intensif.',
     'Perlu Perhatian': 'Indikasi pencemaran tinggi. Segera laporkan ke dinas lingkungan!'
   };
   return m[r.healthLabel] || '—';
 }
 function _algieComment(r) {
-  if (r.eutrophicFlag) return `Hati-hati! Dominasi ${r.dominantGenus} mengindikasikan eutrofikasi. Cek fosfat & nitrogen di lokasi ini! ⚠️`;
+  if (r.eutrophicFlag) return `Hati-hati! Dominasi ${_clean(r.dominantGenus)} mengindikasikan eutrofikasi. Cek fosfat & nitrogen di lokasi ini! ⚠️`;
+  if (!r.species?.length && r.water) {
+    if (r.water.bloomRisk > 0.5)  return `Air tampak kehijauan — kemungkinan mekar alga (bloom). Ambil sampel mikroskop untuk memastikan spesiesnya! 🟢`;
+    if (r.water.turbidityIndex > 60) return `Air cukup keruh (${r.water.turbidityIndex}%). Kekeruhan tinggi bisa menandakan sedimen atau bahan organik. 🌫️`;
+    return `Air terlihat ${r.water.turbidity.toLowerCase()} dengan kejernihan ${r.water.clarityScore}%. Unggah model AI untuk deteksi spesies mendetail! 💧`;
+  }
   if (r.healthScore >= 80) return `Keren! Keanekaragaman mikroalga sangat baik. Shannon H' = ${(r.shannonH||0).toFixed(2)} menandakan ekosistem sehat. 🎉`;
-  if (r.healthScore >= 60) return `Kondisi sedang. ${r.dominantGenus||'Beberapa spesies'} mendominasi. Pantau terus perkembangannya! 💧`;
+  if (r.healthScore >= 60) return `Kondisi sedang. ${_clean(r.dominantGenus)||'Beberapa spesies'} mendominasi. Pantau terus perkembangannya! 💧`;
   return `Nilai Shannon H' rendah (${(r.shannonH||0).toFixed(2)}). Kualitas air perlu perhatian serius. 🔴`;
 }
+function _clean(s) { return (s||'').replace(/_/g,' '); }
 function _genus(sp) {
-  const g = { 'Euglena sp.':'Euglenophyta','Chlorella vulgaris':'Chlorophyceae','Spirogyra sp.':'Zygnematophyceae','Cyanobacteria':'Cyanophyceae' };
-  const match = Object.keys(g).find(k => sp.toLowerCase().includes(k.split(' ')[0].toLowerCase()));
-  return g[match] || 'Microalgae';
+  const g = { 'euglena':'Euglenophyta','chlorella':'Chlorophyceae','spirogyra':'Zygnematophyceae',
+              'microcystis':'Cyanophyceae','oscillatoria':'Cyanophyceae','scenedesmus':'Chlorophyceae','anabaena':'Cyanophyceae' };
+  const key = Object.keys(g).find(k => sp.toLowerCase().includes(k));
+  return g[key] || _clean(sp).split(' ')[0];
 }
 function _indColor(sp) {
-  if (/euglena|cyanobacteria|oscillatoria/i.test(sp)) return 'ind-warn';
-  if (/chlorella|scenedesmus/i.test(sp))              return 'ind-good';
+  if (/euglena|microcystis|oscillatoria|anabaena|cyanobacteria/i.test(sp)) return 'ind-warn';
   return 'ind-good';
 }
 </script>

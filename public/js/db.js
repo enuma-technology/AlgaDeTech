@@ -40,7 +40,9 @@ const DB = (() => {
       healthLabel:    healthLabel,
       dominantGenus:  detectionResult.dominantGenus || null,
       eutrophicFlag:  detectionResult.eutrophicFlag || false,
-      totalDetected:  detectionResult.totalDetected || 0
+      totalDetected:  detectionResult.totalDetected || 0,
+      water:          detectionResult.water   || null,
+      source:         detectionResult.source  || 'air'
     };
     await db.collection('samples').doc(sampleId).set(sampleData);
 

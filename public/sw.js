@@ -1,8 +1,8 @@
 /* AlgaDeTech Service Worker — offline-first PWA */
 
-const CACHE_VER   = 'algadetech-v3';
-const STATIC_VER  = 'algadetech-static-v3';
-const DYNAMIC_VER = 'algadetech-dynamic-v3';
+const CACHE_VER   = 'algadetech-v4';
+const STATIC_VER  = 'algadetech-static-v4';
+const DYNAMIC_VER = 'algadetech-dynamic-v4';
 
 /* Core shell — cached on install; always served from cache */
 const SHELL_ASSETS = [
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   '/js/firebase.js',
   '/js/auth.js',
   '/js/db.js',
+  '/js/vision.js',
   '/manifest.json',
 ];
 

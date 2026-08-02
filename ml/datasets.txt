@@ -1,0 +1,15 @@
+# Daftar dataset Kaggle untuk AlgaDeTech
+# Format:  <tipe>|<kaggle-slug>
+#   tipe = "algae"  → dataset gambar & jenis mikroalga (untuk deteksi spesies)
+#   tipe = "water"  → dataset kekeruhan / kualitas air (untuk kalibrasi analisis air)
+#
+# PENTING: verifikasi slug di https://kaggle.com sebelum menjalankan —
+# slug bisa berubah / dihapus oleh pemiliknya. Ganti/tambah sesuai kebutuhan.
+# Cara ambil slug: buka halaman dataset → salin bagian setelah "kaggle.com/datasets/".
+#
+# Contoh kandidat (VERIFIKASI DULU):
+algae|mescheb/algae-classification
+algae|awsaf/microalgae-image-classification
+water|mssmartypants/water-quality
+water|adityakadiwal/water-potability
+turbidity|feraru/water-turbidity-dataset

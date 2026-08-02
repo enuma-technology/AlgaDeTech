@@ -1,0 +1,37 @@
+# Konfigurasi dataset YOLO untuk AlgaDeTech
+# Sesuaikan 'path' dan daftar kelas dengan dataset hasil anotasi Anda.
+#
+# Struktur folder yang diharapkan (format YOLOv8):
+#   ml/data/algae/
+#     images/train/ *.jpg
+#     images/val/   *.jpg
+#     labels/train/ *.txt   (format: class cx cy w h — ternormalisasi 0..1)
+#     labels/val/   *.txt
+
+path: data/algae
+train: images/train
+val: images/val
+
+# Nama kelas HARUS sama persis dengan SPECIES_INDICATOR di functions/main.py
+# dan labels.json yang dipakai frontend (public/models/labels.json).
+names:
+  0: Chlorella_sp
+  1: Spirogyra_sp
+  2: Closterium_sp
+  3: Navicula_sp
+  4: Nitzschia_sp
+  5: Oscillatoria_sp
+  6: Microcystis_sp
+  7: Euglena_sp
+  8: Anabaena_sp
+  9: Scenedesmus_sp
+  10: Cosmarium_sp
+  11: Volvox_sp
+  12: Pinnularia_sp
+  13: Cyclotella_sp
+  14: Spirulina_sp
+  15: Phacus_sp
+  16: Cryptomonas_sp
+  17: Ankistrodesmus_sp
+  18: Pediastrum_sp
+  19: Melosira_sp

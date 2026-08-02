@@ -67,3 +67,14 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# ML pipeline — data & bobot besar (jangan di-commit)
+ml/data/
+ml/runs/
+*.pt
+*.onnx
+functions/model/
+
+# Kredensial
+**/kaggle.json
+**/serviceAccount*.json
