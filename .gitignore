@@ -68,9 +68,11 @@ node_modules/
 # dataconnect generated files
 .dataconnect
 
-# ML pipeline — data & bobot besar (jangan di-commit)
+# ML pipeline — data, env & bobot besar (jangan di-commit)
 ml/data/
 ml/runs/
+ml/.venv/
+.venv/
 *.pt
 *.onnx
 functions/model/
