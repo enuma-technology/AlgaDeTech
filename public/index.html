@@ -4,12 +4,27 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#339966"/>
-  <title>AlgaDeTech — Beranda</title>
+  <title>AlgaDeTech — Bioindikator Sungai Berbasis AI</title>
+
+  <meta name="description" content="AlgaDeTech mengubah foto foldscope menjadi data kualitas air. Deteksi mikroalga dengan YOLOv8m, hitung Indeks Shannon-Wiener, dan pantau kesehatan sungai bersama komunitas."/>
+  <meta name="keywords" content="mikroalga, bioindikator, kualitas air, sungai, YOLOv8, foldscope, eutrofikasi, Shannon-Wiener, citizen science"/>
+  <meta name="author" content="AlgaDeTech"/>
+  <link rel="canonical" href="https://algadetech.web.app/"/>
+
+  <meta property="og:type"        content="website"/>
+  <meta property="og:title"       content="AlgaDeTech — Bioindikator Sungai Berbasis AI"/>
+  <meta property="og:description" content="Deteksi mikroalga dari foto foldscope, hitung skor kesehatan sungai, dan kontribusikan datanya ke peta pemantauan komunitas."/>
+  <meta property="og:image"       content="/assets/icons/icon-512.png"/>
+  <meta property="og:locale"      content="id_ID"/>
+  <meta name="twitter:card"       content="summary_large_image"/>
+
   <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="assets/icons/icon-192.png"/>
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png"/>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
-  <script src="https://cdn.lordicon.com/lordicon.js"></script>
-  <!-- Firebase compat SDK -->
+
+  <!-- Firebase compat SDK (untuk statistik publik & form kontak) -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
@@ -18,342 +33,1216 @@
   <script src="js/auth.js"></script>
   <script src="js/db.js"></script>
   <script src="js/app.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "AlgaDeTech",
+    "description": "Platform bioindikator sungai berbasis kecerdasan buatan yang mendeteksi mikroalga dari citra foldscope untuk menilai kualitas air.",
+    "url": "https://algadetech.web.app/",
+    "logo": "https://algadetech.web.app/assets/icons/icon-512.png",
+    "areaServed": "ID",
+    "knowsAbout": ["Bioindikator perairan", "Mikroalga", "Computer Vision", "Citizen Science"]
+  }
+  </script>
+
+  <style>
+    /* ══════════════════════════════════════════════════════
+       LANDING PAGE — layout lebar (bukan app shell 430px)
+    ══════════════════════════════════════════════════════ */
+    body { padding-bottom: 0; }
+    .lp { position: relative; z-index: 1; }
+    .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+    section[id] { scroll-margin-top: 84px; }
+
+    /* ── Navbar ─────────────────────────────────────── */
+    .nav {
+      position: sticky; top: 0; z-index: 900;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      transition: background .4s, box-shadow .3s;
+    }
+    [data-theme="glass"] .nav { background: rgba(7,48,26,.6); }
+    .nav.scrolled { box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+    .nav-in { display: flex; align-items: center; gap: 18px; height: 68px; }
+    .nav .logo { flex-shrink: 0; }
+    .nav .logo-sub { white-space: nowrap; }
+    .nav-links { display: flex; gap: 4px; margin-left: auto; }
+    .nav-links a {
+      font-size: 13.5px; font-weight: 600; color: var(--muted);
+      text-decoration: none; padding: 8px 12px; border-radius: 10px;
+      transition: color .2s, background .2s; white-space: nowrap;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); background: var(--accent-faint); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-inline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: var(--r-md); padding: 11px 20px; font-size: 13.5px;
+      font-weight: 700; font-family: var(--font-main);
+      cursor: pointer; border: none; text-decoration: none; transition: all .2s;
+    }
+    .bi-primary { background: var(--grad); color: #fff; box-shadow: 0 6px 20px var(--glow); }
+    .bi-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px var(--glow); }
+    .bi-ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .bi-ghost:hover { background: var(--accent-faint); }
+    .bi-lg { padding: 15px 28px; font-size: 15px; }
+
+    .burger {
+      display: none; width: 40px; height: 40px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm); cursor: pointer;
+      align-items: center; justify-content: center; flex-direction: column; gap: 4px;
+    }
+    .burger span { display: block; width: 17px; height: 2px; background: var(--accent); border-radius: 2px; transition: .25s; }
+    .burger.on span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .burger.on span:nth-child(2) { opacity: 0; }
+    .burger.on span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+    .drawer {
+      display: none; flex-direction: column; gap: 2px;
+      padding: 10px 24px 22px; border-top: 1px solid var(--border);
+    }
+    .drawer.open { display: flex; }
+    .drawer a { padding: 12px 10px; border-radius: 10px; text-decoration: none;
+      font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .drawer a:hover { background: var(--accent-faint); color: var(--accent); }
+    .drawer a.btn-inline { margin-top: 10px; color: #fff; padding: 14px 20px; }
+    .drawer a.btn-inline:hover { color: #fff; background: var(--grad); }
+
+    /* ── Bagian umum ────────────────────────────────── */
+    .sec { padding: 84px 0; position: relative; }
+    .sec-alt { background: var(--accent-faint); }
+    [data-theme="glass"] .sec-alt { background: rgba(255,255,255,.035); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--accent); background: var(--accent-faint);
+      border: 1px solid var(--border); border-radius: var(--r-full);
+      padding: 6px 14px; margin-bottom: 16px;
+    }
+    .h2 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; line-height: 1.2; letter-spacing: -.7px; color: var(--text); }
+    .lede { font-size: 15.5px; line-height: 1.75; color: var(--muted); max-width: 640px; margin-top: 14px; }
+    .center { text-align: center; }
+    .center .lede { margin-left: auto; margin-right: auto; }
+
+    /* ── Hero ───────────────────────────────────────── */
+    .hero-lp { padding: 76px 0 68px; }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 52px; align-items: center; }
+    .hero-h1 {
+      font-size: clamp(34px, 5.4vw, 56px); font-weight: 800;
+      line-height: 1.08; letter-spacing: -1.6px; color: var(--text);
+    }
+    .hero-h1 .grad {
+      background: var(--grad); -webkit-background-clip: text;
+      background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-sub { font-size: 16.5px; line-height: 1.75; color: var(--muted); margin-top: 20px; max-width: 520px; }
+    .hero-note { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 18px; }
+
+    .hero-art { position: relative; display: flex; align-items: center; justify-content: center; min-height: 380px; }
+    .orb {
+      position: absolute; width: 340px; height: 340px; border-radius: 50%;
+      background: radial-gradient(circle, var(--glow), transparent 68%);
+      animation: obPulse 5s ease-in-out infinite;
+    }
+    @keyframes obPulse { 0%,100% { transform: scale(.94); opacity: .55 } 50% { transform: scale(1.06); opacity: 1 } }
+    .hero-scope { position: relative; z-index: 2; width: min(360px, 90%); filter: drop-shadow(0 24px 46px rgba(0,0,0,.18)); }
+
+    .float-chip {
+      position: absolute; z-index: 3;
+      display: flex; align-items: center; gap: 9px;
+      background: var(--card); border: 1px solid var(--border);
+      box-shadow: var(--shadow); border-radius: 14px; padding: 10px 14px;
+    }
+    [data-theme="glass"] .float-chip { background: rgba(255,255,255,.09); backdrop-filter: blur(18px); }
+    .float-chip .fc-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .fc-t { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .fc-s { font-size: 10px; color: var(--muted); }
+    .chip-a { top: 8%;  left: -6px;  animation: fl1 4.5s ease-in-out infinite; }
+    .chip-b { bottom: 12%; right: -8px; animation: fl2 5.5s ease-in-out infinite; }
+    @keyframes fl1 { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-13px) } }
+    @keyframes fl2 { 0%,100% { transform: translateY(0) } 50% { transform: translateY(11px) } }
+
+    /* ── Statistik ──────────────────────────────────── */
+    .stat-band {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+      background: var(--border); border: 1px solid var(--border);
+      border-radius: var(--r-xl); overflow: hidden; margin-top: 54px;
+    }
+    .stat-cell { background: var(--card); padding: 24px 18px; text-align: center; }
+    [data-theme="glass"] .stat-cell { background: rgba(255,255,255,.06); backdrop-filter: blur(14px); }
+    .stat-num { font-size: 30px; font-weight: 800; color: var(--accent); line-height: 1; letter-spacing: -1px; }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 7px; letter-spacing: .3px; }
+
+    /* ── Grid kartu ─────────────────────────────────── */
+    .grid { display: grid; gap: 20px; margin-top: 44px; }
+    .g2 { grid-template-columns: repeat(2, 1fr); }
+    .g3 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+
+    .fcard {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-xl); padding: 26px 24px;
+      box-shadow: var(--shadow); position: relative; overflow: hidden;
+      transition: transform .3s, box-shadow .3s, border-color .3s;
+    }
+    [data-theme="glass"] .fcard { background: rgba(255,255,255,.07); backdrop-filter: blur(20px); border-color: rgba(255,255,255,.15); }
+    .fcard:hover { transform: translateY(-5px); box-shadow: var(--shadow), 0 0 30px var(--glow); border-color: rgba(102,204,153,.3); }
+    .f-ico {
+      width: 48px; height: 48px; border-radius: 15px;
+      background: var(--accent-faint); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 16px;
+    }
+    .f-title { font-size: 16.5px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .f-desc { font-size: 13.5px; line-height: 1.7; color: var(--muted); }
+
+    /* ── Tentang: visi & misi ───────────────────────── */
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+    .vm { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px dashed var(--border); }
+    .vm:last-child { border-bottom: none; }
+    .vm-n {
+      width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+      background: var(--grad); color: #fff; font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px var(--glow);
+    }
+    .vm-t { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .vm-d { font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+    .quote {
+      background: var(--grad); border-radius: var(--r-xl); padding: 32px 30px;
+      color: #fff; position: relative; overflow: hidden;
+      box-shadow: 0 14px 40px var(--glow);
+    }
+    .quote::before {
+      content: ''; position: absolute; top: -40%; right: -12%;
+      width: 240px; height: 240px; background: rgba(255,255,255,.12);
+      border-radius: 50%; filter: blur(30px);
+    }
+    .quote-mark { font-size: 52px; line-height: .6; opacity: .35; }
+    .quote-txt { font-size: 16px; line-height: 1.75; margin-top: 14px; position: relative; z-index: 1; }
+    .quote-by { font-size: 12px; opacity: .82; margin-top: 16px; position: relative; z-index: 1; }
+
+    /* ── Cara kerja ─────────────────────────────────── */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 48px; position: relative; }
+    .steps::before {
+      content: ''; position: absolute; top: 26px; left: 12%; right: 12%; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity: .3;
+    }
+    .step { text-align: center; position: relative; z-index: 1; }
+    .step-n {
+      width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 16px;
+      background: var(--grad); color: #fff; font-size: 18px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px var(--glow); border: 4px solid var(--bg);
+    }
+    .step-t { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 7px; }
+    .step-d { font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+    /* ── Teknologi ──────────────────────────────────── */
+    .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 40px; }
+    .tech {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 16px 18px; box-shadow: var(--shadow-sm);
+    }
+    [data-theme="glass"] .tech { background: rgba(255,255,255,.07); backdrop-filter: blur(16px); }
+    .tech-e { font-size: 22px; }
+    .tech-n { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .tech-s { font-size: 11px; color: var(--muted); }
+
+    .formula {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-xl);
+      padding: 28px 26px; box-shadow: var(--shadow); margin-top: 26px;
+    }
+    [data-theme="glass"] .formula { background: rgba(255,255,255,.07); backdrop-filter: blur(20px); }
+    .frow { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .frow:last-child { margin-bottom: 0; }
+    .fw { flex: 1; }
+    .f-name { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .f-note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .f-pct { font-size: 15px; font-weight: 800; color: var(--accent); min-width: 46px; text-align: right; }
+
+    /* ── SDG ────────────────────────────────────────── */
+    .sdg { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+    .sdg-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-full); padding: 10px 18px 10px 12px; box-shadow: var(--shadow-sm);
+    }
+    [data-theme="glass"] .sdg-pill { background: rgba(255,255,255,.07); }
+    .sdg-n {
+      width: 30px; height: 30px; border-radius: 9px; color: #fff;
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sdg-t { font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+    /* ── Tim ────────────────────────────────────────── */
+    .member { text-align: center; }
+    .m-photo {
+      width: 92px; height: 92px; border-radius: 50%; margin: 0 auto 14px;
+      background: var(--grad); color: #fff; font-size: 30px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px var(--glow); border: 3px solid var(--card);
+    }
+    .m-name { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .m-role { font-size: 12px; color: var(--accent); margin-top: 3px; font-weight: 600; }
+    .m-desc { font-size: 12px; color: var(--muted); margin-top: 7px; line-height: 1.6; }
+
+    /* ── FAQ ────────────────────────────────────────── */
+    .faq { max-width: 780px; margin: 40px auto 0; display: flex; flex-direction: column; gap: 12px; }
+    .faq details {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    [data-theme="glass"] .faq details { background: rgba(255,255,255,.07); backdrop-filter: blur(16px); }
+    .faq summary {
+      list-style: none; cursor: pointer; padding: 18px 22px;
+      font-size: 14.5px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '+'; font-size: 20px; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+    .faq details[open] summary::after { content: '−'; }
+    .faq p { padding: 0 22px 20px; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+
+    /* ── Kontak ─────────────────────────────────────── */
+    .contact-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 40px; align-items: start; }
+    .ci { display: flex; gap: 14px; margin-bottom: 22px; }
+    .ci-ico {
+      width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; font-size: 18px;
+      background: var(--accent-faint); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ci-l { font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); font-weight: 700; }
+    .ci-v { font-size: 14px; color: var(--text); font-weight: 600; margin-top: 3px; word-break: break-word; }
+    .ci-v a { color: var(--accent); text-decoration: none; }
+
+    .form-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-xl); padding: 30px 28px; box-shadow: var(--shadow);
+    }
+    [data-theme="glass"] .form-card { background: rgba(255,255,255,.07); backdrop-filter: blur(20px); }
+    .frm { display: grid; gap: 16px; }
+    .frm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .frm textarea.input-field { resize: vertical; min-height: 128px; line-height: 1.65; }
+    .frm select.input-field { appearance: none; cursor: pointer; }
+    .hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+    .frm-msg { font-size: 13px; border-radius: var(--r-md); padding: 12px 14px; display: none; line-height: 1.6; }
+    .frm-msg.show { display: block; }
+    .frm-ok  { background: rgba(102,204,153,.14); color: #1a8a55; border: 1px solid rgba(102,204,153,.3); }
+    .frm-err { background: rgba(255,80,50,.10);  color: #cc3300; border: 1px solid rgba(255,80,50,.24); }
+
+    /* ── CTA akhir ──────────────────────────────────── */
+    .cta-box {
+      background: var(--grad); border-radius: 30px; padding: 60px 40px;
+      text-align: center; color: #fff; position: relative; overflow: hidden;
+      box-shadow: 0 20px 60px var(--glow);
+    }
+    .cta-box::before, .cta-box::after {
+      content: ''; position: absolute; border-radius: 50%; background: rgba(255,255,255,.11); filter: blur(34px);
+    }
+    .cta-box::before { top: -46%; left: -8%;  width: 300px; height: 300px; }
+    .cta-box::after  { bottom: -40%; right: -6%; width: 250px; height: 250px; }
+    .cta-h { font-size: clamp(24px, 3.6vw, 36px); font-weight: 800; letter-spacing: -.8px; position: relative; z-index: 1; }
+    .cta-p { font-size: 15px; line-height: 1.7; opacity: .9; max-width: 560px; margin: 14px auto 0; position: relative; z-index: 1; }
+    .cta-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; position: relative; z-index: 1; }
+    .bi-white { background: #fff; color: var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,.16); }
+    .bi-white:hover { transform: translateY(-2px); }
+    .bi-outline-w { background: rgba(255,255,255,.12); color: #fff; border: 1.5px solid rgba(255,255,255,.5); }
+    .bi-outline-w:hover { background: rgba(255,255,255,.22); }
+
+    /* ── Footer ─────────────────────────────────────── */
+    .foot { border-top: 1px solid var(--border); padding: 52px 0 30px; }
+    .foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 34px; }
+    .foot-h { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text); margin-bottom: 14px; }
+    .foot-l { display: flex; flex-direction: column; gap: 9px; }
+    .foot-l a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .foot-l a:hover { color: var(--accent); }
+    .foot-desc { font-size: 13px; line-height: 1.75; color: var(--muted); margin-top: 12px; max-width: 320px; }
+    .foot-bot {
+      margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;
+      font-size: 12px; color: var(--muted);
+    }
+
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s ease, transform .6s cubic-bezier(.25,.46,.45,.94); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* ── Responsif ──────────────────────────────────── */
+    @media (max-width: 980px) {
+      .nav-links { display: none; }
+      .burger { display: flex; }
+      .nav-actions .bi-lg, .nav-actions .btn-inline { padding: 10px 16px; font-size: 13px; }
+      .hero-grid, .about-grid, .contact-grid { grid-template-columns: 1fr; gap: 38px; }
+      .hero-art { min-height: 300px; order: -1; }
+      .g3, .g4 { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .steps::before { display: none; }
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 760px) {
+      /* Ruang navbar sempit: CTA pindah ke dalam drawer */
+      #cta-nav { display: none; }
+      .nav-in { gap: 10px; }
+      .nav-actions { margin-left: auto; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 18px; }
+      .sec { padding: 60px 0; }
+      .stat-band { grid-template-columns: repeat(2, 1fr); }
+      .g2, .g3, .g4, .steps, .frm-row { grid-template-columns: 1fr; }
+      .foot-grid { grid-template-columns: 1fr; }
+      .cta-box { padding: 44px 24px; border-radius: 24px; }
+      .float-chip { display: none; }
+      .hero-cta .btn-inline { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
 </head>
 <body>
-<div class="app pg-enter" id="app">
+<div class="lp">
 
-  <!-- ═══ HEADER ═══════════════════════════════════ -->
-  <header class="header">
-    <div class="logo">
-      <div class="logo-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
-          <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
-          <circle cx="12" cy="7" r="2"/>
-          <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
-        </svg>
-      </div>
-      <div>
-        <div class="logo-text">AlgaDeTech</div>
-        <div class="logo-sub">Bioindikator Sungai</div>
-      </div>
-    </div>
-    <div class="hdr-right">
-      <div class="theme-pill">
-        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')" title="Light">☀️</button>
-        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')"  title="Dark">🌙</button>
-        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')"       title="Glass">💎</button>
-      </div>
-      <div class="notif-btn" onclick="navigate('profile.html')">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
-        <div class="notif-dot"></div>
-      </div>
-      <div class="avatar" id="hdr-avatar" onclick="navigate('profile.html')">N</div>
-    </div>
-  </header>
-
-  <!-- ═══ CONTENT ═══════════════════════════════════ -->
-  <div class="content" id="cnt">
-
-    <!-- ── Hero card ─────────────────────────────── -->
-    <div class="hero" id="hero-card">
-      <div class="hero-inner">
-        <div class="hero-txt">
-          <h2>Selamat datang,</h2>
-          <h1 id="hero-name">Pengguna 👋</h1>
-          <div class="hero-badge" id="hero-badge">🌿 Penjaga Sungai</div>
-        </div>
-        <svg class="algie" viewBox="0 0 100 110" fill="none">
-          <defs><radialGradient id="bgH" cx="40%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="#99ddbb"/><stop offset="100%" stop-color="#2d8a5e"/>
-          </radialGradient></defs>
-          <ellipse cx="50" cy="60" rx="33" ry="38" fill="url(#bgH)"/>
-          <ellipse cx="43" cy="50" rx="10" ry="12" fill="rgba(255,255,255,.10)"/>
-          <ellipse cx="41" cy="54" rx="8" ry="9" fill="white"/>
-          <ellipse cx="59" cy="54" rx="8" ry="9" fill="white"/>
-          <circle cx="42.5" cy="55.5" r="5" fill="#07301a"/>
-          <circle cx="60.5" cy="55.5" r="5" fill="#07301a"/>
-          <circle cx="44" cy="53.5" r="2" fill="white"/>
-          <circle cx="62" cy="53.5" r="2" fill="white"/>
-          <ellipse cx="34" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
-          <ellipse cx="66" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
-          <path d="M41 67 Q50 74 59 67" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-          <line x1="50" y1="22" x2="50" y2="35" stroke="#2d8a5e" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M50 24 Q44 14 37 11 Q42 19 50 24" fill="#66cc99"/>
-          <path d="M50 24 Q56 14 63 11 Q58 19 50 24" fill="#99ddbb"/>
-          <path d="M17 57 Q10 48 13 38 Q18 48 23 54" fill="#66cc99" opacity=".85"/>
-          <path d="M83 57 Q90 48 87 38 Q82 48 77 54" fill="#66cc99" opacity=".85"/>
-        </svg>
-      </div>
-      <div class="bubble" id="algie-tip">"Ayo pantau sungai hari ini! 🔬"</div>
-      <div class="hero-stats">
-        <div class="hstat"><div class="hstat-val" id="stat-species">—</div><div class="hstat-lbl">Spesies</div></div>
-        <div class="hstat"><div class="hstat-val" id="stat-score" style="color:#ffe08a">—</div><div class="hstat-lbl">Skor Air</div></div>
-        <div class="hstat"><div class="hstat-val" id="stat-samples">—</div><div class="hstat-lbl">Sampling</div></div>
-      </div>
-    </div>
-
-    <!-- ── River health card ──────────────────────── -->
-    <div class="card" style="padding:18px 20px" id="health-card">
-      <div class="sec-lbl" style="position:relative">
-        <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" style="width:16px;height:16px" class="ldi-sec"></lord-icon>
-        Kondisi Terakhir · <span id="health-loc">Memuat…</span>
-      </div>
-      <!-- Health card top accent line -->
-      <style>.health-acc-line{position:absolute;top:0;left:18%;right:18%;height:2px;background:var(--grad);border-radius:0 0 3px 3px;box-shadow:0 0 12px var(--glow)}</style>
-      <div class="health-acc-line"></div>
-      <div style="display:flex;align-items:center;gap:16px">
-        <div class="donut">
-          <svg id="donut-svg" width="92" height="92" viewBox="0 0 92 92">
-            <defs><linearGradient id="dg" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#339966"/><stop offset="100%" stop-color="#66cc99"/>
-            </linearGradient></defs>
-            <circle cx="46" cy="46" r="37" stroke="var(--border)" stroke-width="9" fill="none"/>
-            <circle id="donut-arc" cx="46" cy="46" r="37" stroke="url(#dg)" stroke-width="9" fill="none"
-              stroke-dasharray="167 65" stroke-linecap="round"/>
+  <!-- ═══ NAVBAR ═══════════════════════════════════════ -->
+  <header class="nav" id="nav">
+    <div class="wrap nav-in">
+      <a href="#top" class="logo" style="text-decoration:none">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
+            <circle cx="12" cy="7" r="2"/>
+            <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
           </svg>
-          <div class="donut-lbl"><div class="donut-num" id="health-score">—</div><div class="donut-sub">/100</div></div>
         </div>
         <div>
-          <h3 id="health-label" style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px">Memuat…</h3>
-          <p id="health-desc" style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:10px">Mengambil data terakhir…</p>
-          <span class="tag tag-warn" id="health-tag">⏳ Memuat</span>
+          <div class="logo-text">AlgaDeTech</div>
+          <div class="logo-sub">Bioindikator Sungai</div>
         </div>
-      </div>
-      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
-        <div><div class="m-row"><span class="m-lbl">Indeks Shannon H'</span><span class="m-val" id="shannon-val">—</span></div>
-          <div class="bar"><div class="bar-fill" id="shannon-bar" style="width:0%"></div></div></div>
-        <div><div class="m-row"><span class="m-lbl">Keanekaragaman Spesies</span><span class="m-val" id="richness-val">—</span></div>
-          <div class="bar"><div class="bar-fill" id="richness-bar" style="width:0%"></div></div></div>
-        <div><div class="m-row"><span class="m-lbl">Confidence Score Model</span><span class="m-val" id="conf-val">—</span></div>
-          <div class="bar"><div class="bar-fill" id="conf-bar" style="width:0%"></div></div></div>
-      </div>
-      <svg class="deco" viewBox="0 0 110 110" fill="none">
-        <circle cx="80" cy="80" r="52" fill="#339966"/><circle cx="65" cy="95" r="28" fill="#66cc99"/>
-        <circle cx="95" cy="65" r="16" fill="#99ddbb"/><circle cx="105" cy="105" r="6" fill="#d3feea"/>
-      </svg>
-    </div>
+      </a>
 
-    <!-- ── Action grid ────────────────────────────── -->
-    <div>
-      <div class="sec-hdr"><span class="sec-title">Fitur Utama</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-        <div class="act act-detect rip" onclick="navigate('detect.html')">
-          <div class="act-ico"><lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="hover" colors="primary:#ffffff,secondary:rgba(255,255,255,0.6)" style="width:26px;height:26px"></lord-icon></div>
-          <div>
-            <div class="act-title">Deteksi Mikroalga</div>
-            <div class="act-desc">Upload foto foldscope, AI mendeteksi spesies & kualitas air.</div>
-            <div class="act-link">Mulai <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      <nav class="nav-links" id="nav-links">
+        <a href="#tentang">Tentang</a>
+        <a href="#fitur">Fitur</a>
+        <a href="#cara-kerja">Cara Kerja</a>
+        <a href="#teknologi">Teknologi</a>
+        <a href="#dampak">Dampak</a>
+        <a href="#tim">Tim</a>
+        <a href="#kontak">Kontak</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="theme-pill">
+          <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')" title="Mode terang" aria-label="Mode terang">☀️</button>
+          <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')"  title="Mode gelap" aria-label="Mode gelap">🌙</button>
+          <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')"       title="Mode kaca" aria-label="Mode kaca">💎</button>
+        </div>
+        <a class="btn-inline bi-primary" href="#" onclick="openApp(event)" id="cta-nav">Buka Aplikasi</a>
+        <button class="burger" id="burger" onclick="toggleDrawer()" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <nav class="drawer" id="drawer">
+      <a href="#tentang"    onclick="toggleDrawer()">Tentang</a>
+      <a href="#fitur"      onclick="toggleDrawer()">Fitur</a>
+      <a href="#cara-kerja" onclick="toggleDrawer()">Cara Kerja</a>
+      <a href="#teknologi"  onclick="toggleDrawer()">Teknologi</a>
+      <a href="#dampak"     onclick="toggleDrawer()">Dampak</a>
+      <a href="#tim"        onclick="toggleDrawer()">Tim</a>
+      <a href="#kontak"     onclick="toggleDrawer()">Kontak</a>
+      <a class="btn-inline bi-primary" href="#" id="cta-drawer" onclick="toggleDrawer();openApp(event)">Buka Aplikasi</a>
+    </nav>
+  </header>
+
+  <!-- ═══ HERO ═════════════════════════════════════════ -->
+  <section class="hero-lp" id="top">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">🔬 Citizen Science untuk Sungai Indonesia</div>
+          <h1 class="hero-h1">Satu foto foldscope,<br/><span class="grad">satu data kualitas air.</span></h1>
+          <p class="hero-sub">
+            AlgaDeTech mengubah citra mikroskop sederhana menjadi indikator kesehatan sungai.
+            Model YOLOv8m mengenali spesies mikroalga, Indeks Shannon-Wiener menghitung
+            keanekaragamannya, dan hasilnya langsung menjadi <em>River Health Score</em> 0–100
+            yang bisa dibaca siapa saja.
+          </p>
+          <div class="hero-cta">
+            <a class="btn-inline bi-primary bi-lg" href="#" onclick="openApp(event)">
+              Mulai Deteksi Gratis
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a class="btn-inline bi-ghost bi-lg" href="#cara-kerja">Lihat Cara Kerja</a>
           </div>
-          <svg style="position:absolute;bottom:-10px;right:-10px;width:90px;height:90px;opacity:.12" viewBox="0 0 90 90" fill="none"><circle cx="60" cy="60" r="42" fill="white"/><circle cx="44" cy="72" r="20" fill="white"/></svg>
-        </div>
-        <div class="act act-lit rip" onclick="navigate('literacy.html')">
-          <div class="act-ico"><lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:26px;height:26px" class="ldi-acc"></lord-icon></div>
-          <div>
-            <div class="act-title">Literasi Lingkungan</div>
-            <div class="act-desc">Pelajari jenis mikroalga, eutrofikasi & cara menjaga sungai.</div>
-            <div class="act-link">Belajar <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+          <div class="hero-note">
+            <span>✅</span> Gratis · Berjalan di browser · Bisa dipasang sebagai aplikasi (PWA)
           </div>
-          <svg class="deco" viewBox="0 0 110 110" fill="none"><circle cx="80" cy="80" r="48" fill="#339966"/><circle cx="95" cy="60" r="22" fill="#66cc99"/></svg>
+        </div>
+
+        <div class="hero-art">
+          <div class="orb"></div>
+          <svg class="hero-scope" viewBox="0 0 320 320" fill="none" role="img" aria-label="Ilustrasi mikroskop mendeteksi mikroalga">
+            <defs>
+              <linearGradient id="hgA" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#66cc99"/><stop offset="100%" stop-color="#2d8a5e"/>
+              </linearGradient>
+              <radialGradient id="hgB" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#d3feea"/><stop offset="100%" stop-color="#339966"/>
+              </radialGradient>
+            </defs>
+            <!-- Lingkaran lensa -->
+            <circle cx="160" cy="150" r="112" fill="var(--accent-faint)" stroke="var(--border)" stroke-width="2"/>
+            <circle cx="160" cy="150" r="88"  fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".35" stroke-dasharray="6 8"/>
+            <!-- Sel mikroalga -->
+            <ellipse cx="122" cy="122" rx="21" ry="15" fill="url(#hgA)" opacity=".9" transform="rotate(-24 122 122)"/>
+            <circle  cx="196" cy="136" r="17" fill="url(#hgB)" opacity=".9"/>
+            <ellipse cx="150" cy="196" rx="25" ry="12" fill="#66cc99" opacity=".72" transform="rotate(16 150 196)"/>
+            <circle  cx="206" cy="192" r="11" fill="#99ddbb" opacity=".8"/>
+            <circle  cx="112" cy="176" r="8"  fill="#2d8a5e" opacity=".6"/>
+            <!-- Kotak deteksi -->
+            <rect x="96"  y="100" width="54" height="46" rx="6" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+            <rect x="174" y="114" width="46" height="46" rx="6" fill="none" stroke="var(--accent2)" stroke-width="2.4"/>
+            <rect x="120" y="178" width="62" height="38" rx="6" fill="none" stroke="var(--accent)" stroke-width="2.4" opacity=".75"/>
+            <!-- Label deteksi -->
+            <rect x="96" y="86" width="76" height="15" rx="4" fill="var(--accent)"/>
+            <text x="134" y="97" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Chlorella 94%</text>
+            <rect x="174" y="100" width="72" height="15" rx="4" fill="var(--accent2)"/>
+            <text x="210" y="111" text-anchor="middle" font-size="9" font-weight="700" fill="#07301a">Euglena 88%</text>
+            <!-- Badan mikroskop -->
+            <rect x="146" y="252" width="28" height="30" rx="8" fill="var(--accent2)"/>
+            <rect x="112" y="282" width="96" height="14" rx="7" fill="var(--accent)"/>
+            <circle cx="160" cy="150" r="112" fill="none" stroke="var(--accent)" stroke-width="3" opacity=".55"/>
+          </svg>
+
+          <div class="float-chip chip-a">
+            <span class="fc-dot" style="background:#1a8a55"></span>
+            <div><div class="fc-t">Skor 82 · Baik</div><div class="fc-s">Shannon H' 3.12</div></div>
+          </div>
+          <div class="float-chip chip-b">
+            <span class="fc-dot" style="background:#cc9900"></span>
+            <div><div class="fc-t">Peringatan eutrofikasi</div><div class="fc-s">Dominasi Microcystis</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistik langsung dari Firestore -->
+      <div class="stat-band reveal" id="stat-band">
+        <div class="stat-cell"><div class="stat-num" id="st-samples">—</div><div class="stat-lbl">Sampling Terkumpul</div></div>
+        <div class="stat-cell"><div class="stat-num" id="st-loc">—</div><div class="stat-lbl">Titik Lokasi Sungai</div></div>
+        <div class="stat-cell"><div class="stat-num" id="st-species">—</div><div class="stat-lbl">Spesies Teridentifikasi</div></div>
+        <div class="stat-cell"><div class="stat-num" id="st-score">—</div><div class="stat-lbl">Rata-rata Skor Air</div></div>
+      </div>
+      <div class="center" style="margin-top:12px">
+        <span style="font-size:11.5px;color:var(--muted)" id="stat-note">Memuat statistik komunitas…</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MASALAH ══════════════════════════════════════ -->
+  <section class="sec sec-alt" id="masalah">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">⚠️ Masalah yang Kami Hadapi</div>
+        <h2 class="h2">Sungai memburuk lebih cepat daripada kemampuan kita memantaunya</h2>
+        <p class="lede">
+          Uji laboratorium konvensional akurat, tetapi mahal, lambat, dan hanya menjangkau
+          segelintir titik. Akibatnya sebagian besar sungai di Indonesia tidak pernah benar-benar terpantau.
+        </p>
+      </div>
+      <div class="grid g3">
+        <div class="fcard reveal">
+          <div class="f-ico">🏭</div>
+          <div class="f-title">Pencemaran tak terdeteksi</div>
+          <p class="f-desc">Limbah domestik dan pertanian memicu eutrofikasi. Tanpa pemantauan rutin, tanda-tandanya baru terlihat setelah ikan mati massal.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">💸</div>
+          <div class="f-title">Uji lab mahal &amp; lambat</div>
+          <p class="f-desc">Satu titik uji laboratorium memakan biaya dan waktu berhari-hari, sehingga frekuensi pemantauan sangat terbatas.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">📚</div>
+          <div class="f-title">Literasi ekologi rendah</div>
+          <p class="f-desc">Data kualitas air sering tersaji dalam istilah teknis yang sulit dipahami masyarakat maupun pelajar.</p>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- ── Badges ─────────────────────────────────── -->
-    <div>
-      <div class="sec-hdr"><span class="sec-title">Lencana Saya</span><span class="see-all" onclick="navigate('profile.html')">Lihat semua</span></div>
-      <div class="badge-row" id="badge-row">
-        <div class="badge-item"><div class="badge-circle earned">🏞️</div><div class="badge-lbl">Penjelajah Sungai</div></div>
-        <div class="badge-item"><div class="badge-circle locked">🔬</div><div class="badge-lbl">Ahli Mikroalga</div></div>
-        <div class="badge-item"><div class="badge-circle locked">🌱</div><div class="badge-lbl">Penjaga Lingkungan</div></div>
-        <div class="badge-item"><div class="badge-circle locked">📊</div><div class="badge-lbl">Data Analyst</div></div>
-        <div class="badge-item"><div class="badge-circle locked">🗺️</div><div class="badge-lbl">Kartografer</div></div>
+  <!-- ═══ TENTANG ══════════════════════════════════════ -->
+  <section class="sec" id="tentang">
+    <div class="wrap">
+      <div class="about-grid">
+        <div>
+          <div class="eyebrow">🌿 Tentang Kami</div>
+          <h2 class="h2">Menjadikan mikroalga sebagai bahasa yang bisa dibaca semua orang</h2>
+          <p class="lede">
+            AlgaDeTech lahir dari satu gagasan sederhana: mikroalga sudah lama dipakai ilmuwan
+            sebagai bioindikator kualitas perairan, tetapi identifikasinya menuntut keahlian
+            taksonomi yang jarang dimiliki masyarakat umum. Kami menutup jarak itu dengan
+            <em>computer vision</em> — mengubah mikroskop sederhana dan sebuah ponsel menjadi
+            alat pemantau sungai yang sah secara ekologis.
+          </p>
+          <p class="lede">
+            Setiap hasil deteksi tidak berhenti sebagai angka. Ia disertai penjelasan spesies,
+            interpretasi kondisi air, dan artikel literasi — sehingga pelajar, komunitas sungai,
+            maupun peneliti lapangan sama-sama bisa memakainya.
+          </p>
+          <div class="quote" style="margin-top:28px">
+            <div class="quote-mark">"</div>
+            <p class="quote-txt">
+              Sungai yang sehat tidak diukur dari kejernihannya saja, melainkan dari
+              keanekaragaman kehidupan mikroskopis di dalamnya.
+            </p>
+            <div class="quote-by">— Prinsip kerja AlgaDeTech</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="fcard" style="padding:28px 26px">
+            <div class="sec-lbl" style="margin-bottom:6px">🎯 Visi</div>
+            <p class="f-desc" style="font-size:14px;margin-bottom:22px">
+              Terwujudnya jaringan pemantauan sungai berbasis komunitas yang datanya
+              terbuka, berkelanjutan, dan dapat dipertanggungjawabkan secara ilmiah.
+            </p>
+            <div class="sec-lbl" style="margin-bottom:2px">🚩 Misi</div>
+            <div class="vm">
+              <div class="vm-n">1</div>
+              <div><div class="vm-t">Menyederhanakan identifikasi mikroalga</div>
+                   <div class="vm-d">Menghadirkan model deteksi objek yang akurat dan berjalan langsung di perangkat pengguna.</div></div>
+            </div>
+            <div class="vm">
+              <div class="vm-n">2</div>
+              <div><div class="vm-t">Menerjemahkan data menjadi keputusan</div>
+                   <div class="vm-d">Mengubah hasil deteksi menjadi skor dan interpretasi yang mudah ditindaklanjuti.</div></div>
+            </div>
+            <div class="vm">
+              <div class="vm-n">3</div>
+              <div><div class="vm-t">Membangun literasi lingkungan</div>
+                   <div class="vm-d">Menyediakan materi belajar tentang eutrofikasi, bioindikator, dan ekologi sungai.</div></div>
+            </div>
+            <div class="vm">
+              <div class="vm-n">4</div>
+              <div><div class="vm-t">Membuka data untuk publik</div>
+                   <div class="vm-d">Menampilkan seluruh titik sampling komunitas pada satu peta yang dapat diakses bersama.</div></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+  </section>
 
-    <!-- ── Riwayat monitoring ─────────────────────── -->
-    <div>
-      <div class="sec-hdr"><span class="sec-title">Riwayat Monitoring</span><span class="see-all" onclick="navigate('map.html')">Semua</span></div>
-      <div class="mon-list" id="mon-list">
-        <!-- Skeleton loaders -->
-        <div style="height:72px;border-radius:18px" class="skel"></div>
-        <div style="height:72px;border-radius:18px" class="skel"></div>
-        <div style="height:72px;border-radius:18px" class="skel"></div>
+  <!-- ═══ FITUR ════════════════════════════════════════ -->
+  <section class="sec sec-alt" id="fitur">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">✨ Yang Kami Tawarkan</div>
+        <h2 class="h2">Satu aplikasi, seluruh siklus pemantauan</h2>
+        <p class="lede">Dari pengambilan citra sampai laporan yang siap dibagikan — semuanya berjalan di dalam browser.</p>
+      </div>
+      <div class="grid g3">
+        <div class="fcard reveal">
+          <div class="f-ico">🔬</div>
+          <div class="f-title">Deteksi Mikroalga Otomatis</div>
+          <p class="f-desc">Unggah foto foldscope, model YOLOv8m mengenali spesies beserta jumlah sel dan tingkat keyakinannya.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">💧</div>
+          <div class="f-title">Analisis Kekeruhan Air</div>
+          <p class="f-desc">Analisis visi komputer menilai kejernihan, warna dominan, dan risiko blooming — tetap bekerja walau model spesies belum tersedia.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">📊</div>
+          <div class="f-title">River Health Score</div>
+          <p class="f-desc">Skor komposit 0–100 dari Shannon H', dominansi, dan kekayaan spesies, lengkap dengan label kondisi sungai.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">🗺️</div>
+          <div class="f-title">Peta Crowdsensing</div>
+          <p class="f-desc">Setiap sampling ber-GPS muncul sebagai penanda berwarna di peta, membentuk potret kesehatan sungai lintas wilayah.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">📖</div>
+          <div class="f-title">Literasi Lingkungan</div>
+          <p class="f-desc">Artikel tentang eutrofikasi, cyanobacteria, dan cara membaca Indeks Shannon, ditulis untuk pembaca awam.</p>
+        </div>
+        <div class="fcard reveal">
+          <div class="f-ico">🏅</div>
+          <div class="f-title">Lencana &amp; Level</div>
+          <p class="f-desc">Sistem poin, level, dan lencana yang menjaga semangat pemantauan tetap berjalan jangka panjang.</p>
+        </div>
       </div>
     </div>
+  </section>
 
-    <div style="height:6px"></div>
-  </div>
+  <!-- ═══ CARA KERJA ═══════════════════════════════════ -->
+  <section class="sec" id="cara-kerja">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">⚙️ Cara Kerja</div>
+        <h2 class="h2">Dari air sungai ke data dalam empat langkah</h2>
+        <p class="lede">Tidak butuh laboratorium — cukup foldscope atau mikroskop saku, ponsel, dan koneksi internet.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-n">1</div>
+          <div class="step-t">Ambil Sampel</div>
+          <p class="step-d">Ambil air sungai, letakkan pada preparat, lalu potret melalui lensa foldscope.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-n">2</div>
+          <div class="step-t">Analisis AI</div>
+          <p class="step-d">Foto dianalisis: deteksi spesies oleh YOLOv8m dan pengukuran kekeruhan air secara visual.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-n">3</div>
+          <div class="step-t">Hitung Skor</div>
+          <p class="step-d">Shannon H', dominansi, dan kekayaan spesies dirangkum menjadi River Health Score 0–100.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-n">4</div>
+          <div class="step-t">Simpan &amp; Bagikan</div>
+          <p class="step-d">Hasil tersimpan rapi beserta lokasi dan waktunya, lalu tampil pada peta pemantauan komunitas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ TEKNOLOGI ════════════════════════════════════ -->
+  <section class="sec sec-alt" id="teknologi">
+    <div class="wrap">
+      <div class="about-grid">
+        <div>
+          <div class="eyebrow">🧪 Metodologi</div>
+          <h2 class="h2">Angka yang bisa dipertanggungjawabkan</h2>
+          <p class="lede">
+            River Health Score bukan angka arbitrer. Ia disusun dari tiga komponen ekologi
+            yang lazim dipakai dalam kajian kualitas perairan, dengan pengurangan nilai
+            ketika terdeteksi indikasi eutrofikasi.
+          </p>
+          <div class="formula">
+            <div class="frow">
+              <div class="fw">
+                <div class="f-name">Indeks Shannon-Wiener (H')</div>
+                <div class="f-note">Keanekaragaman komunitas mikroalga</div>
+                <div class="bar" style="margin-top:8px"><div class="bar-fill" style="width:60%"></div></div>
+              </div>
+              <div class="f-pct">60%</div>
+            </div>
+            <div class="frow">
+              <div class="fw">
+                <div class="f-name">Dominansi (1 − Indeks Simpson)</div>
+                <div class="f-note">Seberapa merata sebaran antarspesies</div>
+                <div class="bar" style="margin-top:8px"><div class="bar-fill" style="width:25%"></div></div>
+              </div>
+              <div class="f-pct">25%</div>
+            </div>
+            <div class="frow">
+              <div class="fw">
+                <div class="f-name">Kekayaan spesies</div>
+                <div class="f-note">Jumlah jenis yang berhasil teridentifikasi</div>
+                <div class="bar" style="margin-top:8px"><div class="bar-fill" style="width:15%"></div></div>
+              </div>
+              <div class="f-pct">15%</div>
+            </div>
+            <div class="divider" style="margin:18px 0 14px"></div>
+            <p style="font-size:12.5px;line-height:1.7;color:var(--muted)">
+              <strong style="color:var(--text)">Koreksi eutrofikasi:</strong> bila genus indikator
+              (<em>Microcystis</em>, <em>Euglena</em>, <em>Anabaena</em>, <em>Oscillatoria</em>, <em>Phacus</em>)
+              mendominasi lebih dari 60% deteksi, skor dikurangi 15 poin dan sampel ditandai sebagai
+              berisiko eutrofikasi.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <div class="eyebrow">🛠️ Teknologi</div>
+          <h2 class="h2" style="font-size:clamp(22px,3vw,30px)">Dibangun dengan perangkat terbuka</h2>
+          <p class="lede">Seluruh alur inferensi dapat berjalan di sisi klien, sehingga aplikasi tetap ringan dan hemat biaya.</p>
+          <div class="tech-grid">
+            <div class="tech"><div class="tech-e">🧠</div><div><div class="tech-n">YOLOv8m</div><div class="tech-s">Deteksi objek spesies</div></div></div>
+            <div class="tech"><div class="tech-e">⚡</div><div><div class="tech-n">ONNX Runtime Web</div><div class="tech-s">Inferensi di browser</div></div></div>
+            <div class="tech"><div class="tech-e">🔥</div><div><div class="tech-n">Firebase</div><div class="tech-s">Auth · Firestore · Storage</div></div></div>
+            <div class="tech"><div class="tech-e">🐍</div><div><div class="tech-n">Cloud Functions</div><div class="tech-s">Inferensi Python opsional</div></div></div>
+            <div class="tech"><div class="tech-e">🗺️</div><div><div class="tech-n">Leaflet</div><div class="tech-s">Peta sampling interaktif</div></div></div>
+            <div class="tech"><div class="tech-e">📱</div><div><div class="tech-n">PWA</div><div class="tech-s">Offline &amp; dapat dipasang</div></div></div>
+          </div>
+          <div class="fcard" style="margin-top:18px;padding:20px 22px">
+            <div class="f-title" style="font-size:14px">🔒 Data tersimpan terstruktur</div>
+            <p class="f-desc" style="margin-top:6px">
+              Setiap sampel disimpan dengan skema tetap — lokasi, citra, metrik kesehatan,
+              daftar deteksi, dan ringkasan — divalidasi di klien maupun di aturan keamanan Firestore.
+              Foto hanya dapat ditulis oleh pemiliknya, dan riwayat pribadi tidak dapat diubah pengguna lain.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ DAMPAK ═══════════════════════════════════════ -->
+  <section class="sec" id="dampak">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">🌍 Dampak</div>
+        <h2 class="h2">Kontribusi nyata untuk pembangunan berkelanjutan</h2>
+        <p class="lede">Data yang dikumpulkan komunitas menjadi dasar advokasi lingkungan dan bahan ajar ekologi.</p>
+      </div>
+      <div class="grid g4">
+        <div class="fcard reveal center">
+          <div class="stat-num">4×</div>
+          <div class="f-desc" style="margin-top:8px">lebih cepat dibanding menunggu hasil uji laboratorium konvensional</div>
+        </div>
+        <div class="fcard reveal center">
+          <div class="stat-num">0</div>
+          <div class="f-desc" style="margin-top:8px">biaya reagen — cukup foldscope, ponsel, dan browser</div>
+        </div>
+        <div class="fcard reveal center">
+          <div class="stat-num">20+</div>
+          <div class="f-desc" style="margin-top:8px">genus mikroalga dipetakan sebagai indikator ekologi</div>
+        </div>
+        <div class="fcard reveal center">
+          <div class="stat-num">100%</div>
+          <div class="f-desc" style="margin-top:8px">data sampling terbuka untuk peta pemantauan bersama</div>
+        </div>
+      </div>
+
+      <div class="center" style="margin-top:46px">
+        <div class="sec-lbl" style="justify-content:center">Selaras dengan Tujuan Pembangunan Berkelanjutan</div>
+      </div>
+      <div class="sdg" style="justify-content:center">
+        <div class="sdg-pill"><div class="sdg-n" style="background:#26bde2">6</div><div class="sdg-t">Air Bersih &amp; Sanitasi</div></div>
+        <div class="sdg-pill"><div class="sdg-n" style="background:#fd6925">4</div><div class="sdg-t">Pendidikan Berkualitas</div></div>
+        <div class="sdg-pill"><div class="sdg-n" style="background:#3f7e44">13</div><div class="sdg-t">Penanganan Perubahan Iklim</div></div>
+        <div class="sdg-pill"><div class="sdg-n" style="background:#0a97d9">14</div><div class="sdg-t">Ekosistem Lautan</div></div>
+        <div class="sdg-pill"><div class="sdg-n" style="background:#56c02b">15</div><div class="sdg-t">Ekosistem Daratan</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ TIM ══════════════════════════════════════════
+       CATATAN: ganti nama, peran, dan inisial di bawah
+       dengan data tim yang sebenarnya.
+  ════════════════════════════════════════════════════ -->
+  <section class="sec sec-alt" id="tim">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">👥 Tim</div>
+        <h2 class="h2">Orang-orang di balik AlgaDeTech</h2>
+        <p class="lede">Perpaduan minat pada ekologi perairan, kecerdasan buatan, dan desain produk.</p>
+      </div>
+      <div class="grid g4">
+        <div class="member fcard reveal">
+          <div class="m-photo">AD</div>
+          <div class="m-name">Nama Anggota 1</div>
+          <div class="m-role">Ketua &amp; Riset Ekologi</div>
+          <p class="m-desc">Menyusun kerangka bioindikator dan validasi metrik kualitas air.</p>
+        </div>
+        <div class="member fcard reveal">
+          <div class="m-photo">ML</div>
+          <div class="m-name">Nama Anggota 2</div>
+          <div class="m-role">Machine Learning</div>
+          <p class="m-desc">Melatih dan mengoptimasi model deteksi YOLOv8m untuk citra foldscope.</p>
+        </div>
+        <div class="member fcard reveal">
+          <div class="m-photo">FE</div>
+          <div class="m-name">Nama Anggota 3</div>
+          <div class="m-role">Rekayasa Perangkat Lunak</div>
+          <p class="m-desc">Membangun aplikasi web progresif dan integrasi layanan Firebase.</p>
+        </div>
+        <div class="member fcard reveal">
+          <div class="m-photo">UX</div>
+          <div class="m-name">Nama Anggota 4</div>
+          <div class="m-role">Desain &amp; Literasi</div>
+          <p class="m-desc">Merancang pengalaman pengguna serta menulis materi literasi lingkungan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FAQ ══════════════════════════════════════════ -->
+  <section class="sec" id="faq">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">❓ Pertanyaan Umum</div>
+        <h2 class="h2">Hal yang paling sering ditanyakan</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Apakah AlgaDeTech gratis digunakan?</summary>
+          <p>Ya. Seluruh fitur — deteksi, penyimpanan riwayat, peta, dan materi literasi — dapat digunakan tanpa biaya. Cukup daftar dengan email atau akun Google.</p>
+        </details>
+        <details>
+          <summary>Perangkat apa yang saya butuhkan?</summary>
+          <p>Sebuah mikroskop saku seperti foldscope (atau mikroskop laboratorium biasa), ponsel/komputer dengan kamera atau berkas foto, dan peramban modern. Aplikasi juga dapat dipasang sebagai PWA agar bisa dibuka layaknya aplikasi biasa.</p>
+        </details>
+        <details>
+          <summary>Bagaimana jika model deteksi spesies belum tersedia?</summary>
+          <p>Aplikasi otomatis beralih ke mode analisis kualitas air: kekeruhan, warna dominan, dan indikasi blooming tetap dihitung dari citra, sehingga Anda tetap memperoleh skor kesehatan sungai.</p>
+        </details>
+        <details>
+          <summary>Seakurat apa hasilnya dibanding uji laboratorium?</summary>
+          <p>AlgaDeTech adalah alat penyaring awal (<em>screening</em>) berbasis bioindikator, bukan pengganti uji laboratorium bersertifikat. Ia dirancang untuk memantau kecenderungan secara rutin dan murah, lalu menjadi dasar untuk menentukan titik mana yang perlu diuji lebih lanjut.</p>
+        </details>
+        <details>
+          <summary>Siapa yang dapat melihat data sampling saya?</summary>
+          <p>Ringkasan lokasi dan skor kesehatan bersifat terbuka agar dapat ditampilkan pada peta pemantauan komunitas. Profil, poin, dan lencana Anda bersifat pribadi dan hanya dapat dibaca oleh akun Anda sendiri.</p>
+        </details>
+        <details>
+          <summary>Bisakah digunakan untuk penelitian atau tugas sekolah?</summary>
+          <p>Bisa. Setiap sampel tersimpan lengkap dengan waktu, lokasi, daftar spesies, jumlah sel, tingkat keyakinan model, dan Indeks Shannon — semuanya dapat dijadikan lampiran laporan. Silakan hubungi kami bila membutuhkan ekspor data untuk keperluan riset.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ KONTAK ═══════════════════════════════════════ -->
+  <section class="sec sec-alt" id="kontak">
+    <div class="wrap">
+      <div class="contact-grid">
+        <div>
+          <div class="eyebrow">✉️ Hubungi Kami</div>
+          <h2 class="h2" style="font-size:clamp(24px,3.4vw,32px)">Mari jaga sungai bersama</h2>
+          <p class="lede">Untuk kolaborasi riset, penerapan di sekolah, atau permintaan data — tim kami akan membalas dalam 1–2 hari kerja.</p>
+
+          <!-- CATATAN: ganti detail kontak di bawah dengan data resmi Anda -->
+          <div style="margin-top:30px">
+            <div class="ci">
+              <div class="ci-ico">📧</div>
+              <div><div class="ci-l">Email</div><div class="ci-v"><a href="mailto:halo@algadetech.id">halo@algadetech.id</a></div></div>
+            </div>
+            <div class="ci">
+              <div class="ci-ico">🌐</div>
+              <div><div class="ci-l">Situs</div><div class="ci-v"><a href="https://algadetech.web.app" target="_blank" rel="noopener">algadetech.web.app</a></div></div>
+            </div>
+            <div class="ci">
+              <div class="ci-ico">📍</div>
+              <div><div class="ci-l">Wilayah Kerja</div><div class="ci-v">Indonesia</div></div>
+            </div>
+            <div class="ci">
+              <div class="ci-ico">🤝</div>
+              <div><div class="ci-l">Terbuka Untuk</div><div class="ci-v">Kolaborasi riset · Program sekolah · Komunitas sungai</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <form class="frm" id="contact-form" onsubmit="submitContact(event)" novalidate>
+            <div class="frm-msg" id="frm-msg" role="status" aria-live="polite"></div>
+
+            <div class="frm-row">
+              <div class="input-wrap">
+                <label class="input-label" for="c-name">Nama</label>
+                <input class="input-field" id="c-name" name="name" type="text" placeholder="Nama lengkap" maxlength="80" required/>
+              </div>
+              <div class="input-wrap">
+                <label class="input-label" for="c-email">Email</label>
+                <input class="input-field" id="c-email" name="email" type="email" placeholder="nama@email.com" maxlength="160" required/>
+              </div>
+            </div>
+
+            <div class="input-wrap">
+              <label class="input-label" for="c-subject">Topik</label>
+              <select class="input-field" id="c-subject" name="subject">
+                <option value="Kolaborasi Riset">Kolaborasi Riset</option>
+                <option value="Program Sekolah">Program Sekolah</option>
+                <option value="Permintaan Data">Permintaan Data</option>
+                <option value="Kendala Teknis">Kendala Teknis</option>
+                <option value="Umum" selected>Pertanyaan Umum</option>
+              </select>
+            </div>
+
+            <div class="input-wrap">
+              <label class="input-label" for="c-message">Pesan</label>
+              <textarea class="input-field" id="c-message" name="message" placeholder="Ceritakan kebutuhan Anda…" maxlength="2000" required></textarea>
+            </div>
+
+            <!-- Perangkap bot: manusia tidak akan pernah mengisinya -->
+            <input class="hp" id="c-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true"/>
+
+            <button class="btn btn-primary" type="submit" id="c-submit">
+              Kirim Pesan
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <p style="font-size:11.5px;color:var(--muted);line-height:1.6;text-align:center">
+              Pesan Anda tersimpan aman di Firestore dan hanya dapat dibaca oleh pengelola AlgaDeTech.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CTA ══════════════════════════════════════════ -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-box">
+        <h2 class="cta-h">Sungai di dekatmu belum terpantau hari ini</h2>
+        <p class="cta-p">Ambil satu foto, dapatkan skor kesehatannya, dan jadilah bagian dari peta pemantauan sungai Indonesia.</p>
+        <div class="cta-btns">
+          <a class="btn-inline bi-white bi-lg" href="#" onclick="openApp(event)">Buka Aplikasi Sekarang</a>
+          <a class="btn-inline bi-outline-w bi-lg" href="onboarding.html">Lihat Pengenalan Singkat</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER ═══════════════════════════════════════ -->
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <div class="logo">
+            <div class="logo-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
+                <circle cx="12" cy="7" r="2"/>
+                <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
+              </svg>
+            </div>
+            <div>
+              <div class="logo-text">AlgaDeTech</div>
+              <div class="logo-sub">Bioindikator Sungai</div>
+            </div>
+          </div>
+          <p class="foot-desc">
+            Aplikasi deteksi mikroalga dan kekeruhan perairan sungai berbasis kecerdasan buatan,
+            dirancang untuk pemantauan lingkungan berbasis komunitas.
+          </p>
+        </div>
+        <div>
+          <div class="foot-h">Perusahaan</div>
+          <div class="foot-l">
+            <a href="#tentang">Tentang Kami</a>
+            <a href="#dampak">Dampak</a>
+            <a href="#tim">Tim</a>
+            <a href="#kontak">Kontak</a>
+          </div>
+        </div>
+        <div>
+          <div class="foot-h">Produk</div>
+          <div class="foot-l">
+            <a href="#fitur">Fitur</a>
+            <a href="#cara-kerja">Cara Kerja</a>
+            <a href="#teknologi">Teknologi</a>
+            <a href="literacy.html">Literasi</a>
+          </div>
+        </div>
+        <div>
+          <div class="foot-h">Aplikasi</div>
+          <div class="foot-l">
+            <a href="#" onclick="openApp(event)">Buka Aplikasi</a>
+            <a href="auth.html">Masuk / Daftar</a>
+            <a href="onboarding.html">Pengenalan</a>
+            <a href="#faq">FAQ</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-bot">
+        <div>© <span id="year">2026</span> AlgaDeTech. Seluruh hak cipta dilindungi.</div>
+        <div>Dibuat untuk sungai Indonesia yang lebih sehat 🌿</div>
+      </div>
+    </div>
+  </footer>
 </div>
 
-<!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
-<nav class="bnav">
-  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
-    <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
-    <span class="nl">Beranda</span>
-  </div>
-  <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
-    <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
-    <span class="nl">Peta</span>
-  </div>
-  <div class="fab-wrap" onclick="navigate('detect.html')">
-    <div class="fab">
-      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
-    </div>
-    <span class="fab-lbl">Deteksi</span>
-  </div>
-  <div class="nav-i" onclick="navSet(this);navigate('literacy.html')" data-nav="lit">
-    <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
-    <span class="nl">Literasi</span>
-  </div>
-  <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
-    <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
-    <span class="nl">Profil</span>
-  </div>
-</nav>
-
 <script>
-/* ── Load user data & samples ─── */
-const tips = [
-  '"Ayo pantau sungai hari ini! 🔬"',
-  '"Euglena banyak? Cek kadar nutriennya! 💧"',
-  '"Diversitas tinggi = sungai sehat! 🌿"',
-  '"Setiap sampling menyelamatkan sungai! 🏞️"'
-];
-
-document.addEventListener('DOMContentLoaded', async () => {
-  /* Rotate tip */
-  const tipEl = document.getElementById('algie-tip');
-  if (tipEl) tipEl.textContent = tips[Math.floor(Math.random() * tips.length)];
-
-  try {
-    const user = await AuthService.requireAuth();
-
-    /* Update avatar & name */
-    const name = user.displayName || 'Pengguna';
-    document.getElementById('hero-name').textContent = name.split(' ')[0] + ' 👋';
-    document.getElementById('hdr-avatar').textContent = name.charAt(0).toUpperCase();
-
-    /* Load profile */
-    const profile = await DB.getUserProfile(user.uid);
-    if (profile) {
-      document.getElementById('stat-samples').textContent = profile.totalSamples || 0;
-      updateBadges(profile.badges || []);
-    }
-
-    /* Load most recent sample */
-    const samples = await DB.getSamples(user.uid, 5);
-    renderSamples(samples);
-
-    if (samples.length > 0) {
-      const latest = samples[0];
-      updateHealthCard(latest);
-      document.getElementById('stat-species').textContent = latest.species?.length || 0;
-      document.getElementById('stat-score').textContent   = latest.healthScore || '—';
-    }
-  } catch {}
-});
-
-function updateHealthCard(s) {
-  document.getElementById('health-loc').textContent   = s.locationName || 'Tidak diketahui';
-  document.getElementById('health-score').textContent = s.healthScore  || 0;
-  document.getElementById('health-label').textContent = s.healthLabel  || '—';
-
-  const desc = {
-    'Baik':            'Komunitas mikroalga sehat. Keanekaragaman tinggi terpantau. 🌿',
-    'Sedang':          `Terdeteksi dominasi ${s.dominantGenus||'—'}. Tekanan nutrien moderat.`,
-    'Kurang Baik':     'Penurunan diversitas terdeteksi. Diperlukan pemantauan lanjut.',
-    'Perlu Perhatian': 'Indikasi pencemaran tinggi. Segera laporkan ke pihak berwenang!'
-  };
-  document.getElementById('health-desc').textContent = desc[s.healthLabel] || '—';
-
-  const tagClass = { 'Baik':'tag-good','Sedang':'tag-warn','Kurang Baik':'tag-bad','Perlu Perhatian':'tag-bad' };
-  const tagIcon  = { 'Baik':'✅','Sedang':'⚠️','Kurang Baik':'🔴','Perlu Perhatian':'🚨' };
-  const tagEl    = document.getElementById('health-tag');
-  tagEl.className = `tag ${tagClass[s.healthLabel]||'tag-warn'}`;
-  tagEl.textContent = `${tagIcon[s.healthLabel]||'⚠️'} ${s.healthLabel}`;
-
-  /* Donut arc — circumference 37*2π ≈ 232.5 */
-  const circ = 232.5;
-  const fill = circ * (s.healthScore / 100);
-  document.getElementById('donut-arc').setAttribute('stroke-dasharray', `${fill} ${circ - fill}`);
-
-  /* Bars */
-  const hNorm  = Math.min((s.shannonH || 0) / 4, 1) * 100;
-  const rNorm  = Math.min((s.species?.length || 0) / 20, 1) * 100;
-  const cNorm  = s.confidences?.length
-    ? s.confidences.reduce((a,b)=>a+b,0) / s.confidences.length * 100
-    : 0;
-  document.getElementById('shannon-val').textContent  = (s.shannonH||0).toFixed(2);
-  document.getElementById('richness-val').textContent = `${s.species?.length||0} spp.`;
-  document.getElementById('conf-val').textContent     = cNorm.toFixed(0) + '%';
-  setTimeout(() => {
-    document.getElementById('shannon-bar').style.width  = hNorm + '%';
-    document.getElementById('richness-bar').style.width = rNorm + '%';
-    document.getElementById('conf-bar').style.width     = cNorm + '%';
-  }, 400);
+/* ══════════════════════════════════════════════════════
+   Navigasi & interaksi
+══════════════════════════════════════════════════════ */
+function toggleDrawer() {
+  const d = document.getElementById('drawer');
+  const b = document.getElementById('burger');
+  const open = d.classList.toggle('open');
+  b.classList.toggle('on', open);
+  b.setAttribute('aria-expanded', String(open));
 }
 
-function renderSamples(samples) {
-  const list = document.getElementById('mon-list');
-  if (!samples.length) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">🔬</div>
-      <div class="empty-title">Belum ada data sampling</div>
-      <div class="empty-sub">Mulai deteksi pertamamu sekarang!</div></div>`;
+/* Tujuan tombol "Buka Aplikasi" menyesuaikan status pengguna:
+   sudah login → beranda app · sudah kenal app → login · pengguna baru → onboarding */
+let _authUser = null;
+function openApp(e) {
+  if (e) e.preventDefault();
+  if (_authUser)                                      { location.href = 'home.html';       return; }
+  if (localStorage.getItem('algadetech_onboarded'))   { location.href = 'auth.html';       return; }
+  location.href = 'onboarding.html';
+}
+
+function refreshCta() {
+  const label = _authUser ? 'Masuk ke Beranda' : 'Buka Aplikasi';
+  ['cta-nav', 'cta-drawer'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = label;
+  });
+}
+
+/* Navbar: bayangan saat digulir + penyorotan tautan aktif */
+const SECTION_IDS = ['tentang','fitur','cara-kerja','teknologi','dampak','tim','kontak'];
+function onScroll() {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 8);
+  let active = '';
+  for (const id of SECTION_IDS) {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top <= 120) active = id;
+  }
+  document.querySelectorAll('#nav-links a').forEach(a =>
+    a.classList.toggle('active', a.getAttribute('href') === '#' + active)
+  );
+}
+
+/* Animasi masuk saat elemen terlihat */
+function initReveal() {
+  const items = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(el => el.classList.add('in'));
     return;
   }
-  list.innerHTML = samples.map(s => `
-    <div class="mon rip" onclick="navigate('detect.html?id=${s.id}')">
-      <div class="mon-ico">
-        <lord-icon src="https://cdn.lordicon.com/oqoqcycb.json" trigger="hover" style="width:22px;height:22px" class="ldi-acc"></lord-icon>
-      </div>
-      <div style="flex:1">
-        <div class="mon-loc">${s.locationName||'Lokasi tidak diketahui'}</div>
-        <div class="mon-meta">${fmtDate(s.timestamp)} · ${s.species?.length||0} spesies · Skor: ${s.healthScore||0}</div>
-      </div>
-      <div class="mon-badge ${healthBadgeClass(s.healthLabel)}">${s.healthLabel||'—'}</div>
-    </div>`).join('');
-  bindRipples();
-  updateLordicons(getTheme());
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (!entry.isIntersecting) return;
+      setTimeout(() => entry.target.classList.add('in'), i * 70);
+      io.unobserve(entry.target);
+    });
+  }, { threshold: .16, rootMargin: '0px 0px -40px 0px' });
+  items.forEach(el => io.observe(el));
 }
 
-function updateBadges(earnedIds) {
-  const ALL_BADGES = [
-    { id:'explorer', emoji:'🏞️', label:'Penjelajah Sungai' },
-    { id:'algae_expert', emoji:'🔬', label:'Ahli Mikroalga' },
-    { id:'guardian', emoji:'🌱', label:'Penjaga Lingkungan' },
-    { id:'analyst', emoji:'📊', label:'Data Analyst' },
-    { id:'cartographer', emoji:'🗺️', label:'Kartografer' }
-  ];
-  const row = document.getElementById('badge-row');
-  row.innerHTML = ALL_BADGES.map(b => `
-    <div class="badge-item">
-      <div class="badge-circle ${earnedIds.includes(b.id)?'earned':'locked'}">${b.emoji}</div>
-      <div class="badge-lbl">${b.label}</div>
-    </div>`).join('');
+/* ══════════════════════════════════════════════════════
+   Statistik komunitas — dibaca dari koleksi `samples`
+   (baca publik diizinkan oleh firestore.rules).
+   Di-cache 10 menit agar tidak membebani kuota baca.
+══════════════════════════════════════════════════════ */
+const STAT_CACHE_KEY = 'algadetech_public_stats';
+const STAT_TTL_MS    = 10 * 60 * 1000;
+
+function paintStats(s, cached) {
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  set('st-samples', s.totalSamples > 0 ? s.totalSamples.toLocaleString('id-ID') : '0');
+  set('st-loc',     s.locations);
+  set('st-species', s.species);
+  set('st-score',   s.totalSamples ? s.avgScore : '—');
+
+  document.getElementById('stat-note').textContent = s.totalSamples
+    ? `Dihitung dari ${s.totalSamples} sampling terakhir komunitas${cached ? '' : ' · diperbarui baru saja'}`
+    : 'Belum ada sampling tersimpan — jadilah kontributor pertama!';
 }
 
-/* Service Worker registration */
+async function loadStats() {
+  /* Tampilkan cache lebih dulu agar angka tidak berkedip */
+  try {
+    const raw = localStorage.getItem(STAT_CACHE_KEY);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (c && c.data) {
+        paintStats(c.data, true);
+        if (Date.now() - c.at < STAT_TTL_MS) return;
+      }
+    }
+  } catch {}
+
+  try {
+    const stats = await DB.getPublicStats(100);
+    paintStats(stats, false);
+    localStorage.setItem(STAT_CACHE_KEY, JSON.stringify({
+      at: Date.now(),
+      data: {
+        totalSamples: stats.totalSamples, locations: stats.locations,
+        species: stats.species, avgScore: stats.avgScore
+      }
+    }));
+  } catch (err) {
+    console.warn('Statistik publik tidak dapat dimuat:', err?.code || err?.message);
+    ['st-samples','st-loc','st-species','st-score'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el.textContent === '—') el.textContent = '—';
+    });
+    document.getElementById('stat-note').textContent =
+      'Statistik komunitas sedang tidak tersedia. Coba muat ulang halaman.';
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   Form kontak → koleksi `contacts`
+══════════════════════════════════════════════════════ */
+function showFormMsg(text, ok) {
+  const el = document.getElementById('frm-msg');
+  el.textContent = text;
+  el.className = 'frm-msg show ' + (ok ? 'frm-ok' : 'frm-err');
+}
+
+async function submitContact(e) {
+  e.preventDefault();
+
+  /* Perangkap bot terisi → hentikan tanpa memberi petunjuk */
+  if (document.getElementById('c-website').value) return;
+
+  const btn = document.getElementById('c-submit');
+  const payload = {
+    name:    document.getElementById('c-name').value,
+    email:   document.getElementById('c-email').value,
+    subject: document.getElementById('c-subject').value,
+    message: document.getElementById('c-message').value,
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Mengirim…';
+  try {
+    await DB.submitContact(payload);
+    document.getElementById('contact-form').reset();
+    showFormMsg('✅ Terima kasih! Pesan Anda sudah kami terima dan akan dibalas dalam 1–2 hari kerja.', true);
+    showToast('Pesan berhasil dikirim! 📨');
+  } catch (err) {
+    const denied = err?.code === 'permission-denied';
+    showFormMsg('⚠️ ' + (denied
+      ? 'Pesan gagal terkirim karena aturan keamanan. Silakan hubungi kami langsung melalui email.'
+      : (err?.message || 'Pesan gagal terkirim. Periksa koneksi Anda lalu coba lagi.')), false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Kirim Pesan';
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   Boot
+══════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  initReveal();
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* Tutup drawer setelah menekan tautan pada layar kecil */
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 980) {
+      document.getElementById('drawer').classList.remove('open');
+      document.getElementById('burger').classList.remove('on');
+    }
+  });
+
+  /* Status login menentukan label & tujuan tombol CTA */
+  try {
+    AuthService.onAuthChange(user => { _authUser = user; refreshCta(); });
+  } catch (err) {
+    console.warn('Auth tidak tersedia:', err?.message);
+  }
+
+  loadStats();
+});
+
+/* Service Worker — halaman publik pun ikut menyiapkan cache PWA */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
-      .then(reg => {
-        reg.addEventListener('updatefound', () => {
-          const w = reg.installing;
-          w.addEventListener('statechange', () => {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) {
-              showToast('Pembaruan tersedia. Muat ulang untuk memperbarui.', 5000);
-            }
-          });
-        });
-      })
-      .catch(err => console.warn('SW registration failed:', err));
+      .catch(err => console.warn('Pendaftaran SW gagal:', err));
   });
 }
 </script>

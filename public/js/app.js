@@ -37,36 +37,21 @@ function initTheme() {
   document.getElementById(map[t])?.classList.add('on');
 }
 
-/* ── Lord-icon color sync ─────────────────────────── */
-function updateLordicons(t) {
-  const c = THEME_COLORS[t] || THEME_COLORS['light-neuro'];
-  document.querySelectorAll('lord-icon.ldi-acc').forEach(el =>
-    el.setAttribute('colors', `primary:${c.accent},secondary:${c.accent2}`)
-  );
-  document.querySelectorAll('lord-icon.ldi-sec').forEach(el =>
-    el.setAttribute('colors', `primary:${c.muted},secondary:${c.muted}`)
-  );
-  updateNavIcons(t);
-}
-
-function updateNavIcons(t) {
-  const theme = t || getTheme();
-  const c = THEME_COLORS[theme];
-  document.querySelectorAll('lord-icon.ldi-nav').forEach(el => {
-    const parent = el.closest('.nav-i');
-    const colors = parent?.classList.contains('on')
-      ? `primary:${c.accent},secondary:${c.accent2}`
-      : `primary:${c.muted},secondary:${c.muted}`;
-    el.setAttribute('colors', colors);
-  });
-}
+/* ── Sinkronisasi warna ikon ──────────────────────
+   Ikon kini berupa SVG inline (<app-icon>, lihat js/icons.js) yang
+   memakai `currentColor`, sehingga pewarnaan sepenuhnya ditangani CSS
+   di components.css. Kedua fungsi ini dipertahankan karena dipanggil
+   dari banyak halaman setelah render dinamis — cukup sebagai kait
+   kompatibilitas yang tidak melakukan pekerjaan tambahan. */
+function updateLordicons(_theme) { /* ditangani CSS */ }
+function updateNavIcons(_theme)  { /* ditangani CSS */ }
 
 /* ── Navigation ──────────────────────────────────── */
 function initNav() {
   /* Mark active nav item based on current page filename */
   const page = location.pathname.split('/').pop() || 'index.html';
   const navMap = {
-    'index.html':    '[data-nav="home"]',
+    'home.html':     '[data-nav="home"]',
     'map.html':      '[data-nav="map"]',
     'detect.html':   '[data-nav="detect"]',
     'literacy.html': '[data-nav="lit"]',

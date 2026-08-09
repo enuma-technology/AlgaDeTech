@@ -2,7 +2,8 @@
   "name": "AlgaDeTech – Deteksi Mikroalga",
   "short_name": "AlgaDeTech",
   "description": "Aplikasi deteksi mikroalga berbasis YOLOv8m untuk interpretasi kualitas air sungai dan media literasi lingkungan.",
-  "start_url": "/index.html",
+  "id": "/",
+  "start_url": "/home.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -62,6 +63,12 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "Beranda Aplikasi",
+      "short_name": "Beranda",
+      "description": "Ringkasan kondisi sungai & riwayat sampling",
+      "url": "/home.html"
+    },
     {
       "name": "Deteksi Baru",
       "short_name": "Deteksi",

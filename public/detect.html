@@ -6,7 +6,7 @@
   <title>AlgaDeTech — Deteksi</title>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
-  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <script src="js/icons.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
@@ -54,11 +54,13 @@
       display:flex;align-items:center;justify-content:center;cursor:pointer;
     }
     .loc-btn:hover{background:var(--accent);box-shadow:0 0 14px var(--glow)}
-    .loc-btn:hover lord-icon{filter:brightness(10)}
+    
 
     /* Processing overlay */
+    /* z-index harus di atas .bnav (1000) agar navigasi bawah
+       tidak menembus overlay dan mencegat klik. */
     .processing{
-      position:fixed;inset:0;z-index:500;
+      position:fixed;inset:0;z-index:1400;
       background:rgba(0,0,0,.7);backdrop-filter:blur(12px);
       display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
     }
@@ -118,6 +120,86 @@
     .water-cast{font-size:12px;color:var(--text);margin-top:12px;padding:9px 12px;background:var(--bg);border-radius:var(--r-sm);text-align:center;box-shadow:var(--shadow-in)}
     .species-note{font-size:12px;color:var(--muted);line-height:1.55;padding:12px 14px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-md);margin-bottom:10px}
     .sp-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
+
+    /* ── Kamera langsung (getUserMedia) ─────────────── */
+    .cam{
+      position:fixed;inset:0;z-index:1500;background:#000;
+      display:none;flex-direction:column;
+    }
+    .cam.show{display:flex}
+    .cam-stage{position:relative;flex:1;overflow:hidden;background:#000}
+    #cam-video{
+      position:absolute;inset:0;width:100%;height:100%;
+      object-fit:cover;background:#000;
+    }
+    #cam-video.mirror{transform:scaleX(-1)}
+
+    /* Panduan bidik: bidang pandang foldscope berbentuk lingkaran */
+    .cam-guide{
+      position:absolute;inset:0;pointer-events:none;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .cam-ring{
+      width:min(74vw,74vh);aspect-ratio:1;border-radius:50%;
+      border:2px dashed rgba(255,255,255,.55);
+      box-shadow:0 0 0 100vmax rgba(0,0,0,.35);
+    }
+    .cam-hint{
+      position:absolute;left:0;right:0;bottom:18px;text-align:center;
+      font-size:12px;color:rgba(255,255,255,.85);padding:0 28px;line-height:1.55;
+      text-shadow:0 1px 6px rgba(0,0,0,.7);
+    }
+
+    .cam-top{
+      position:absolute;top:0;left:0;right:0;z-index:2;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 18px;
+      background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);
+    }
+    .cam-title{font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+    .cam-icon-btn{
+      width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;
+      background:rgba(255,255,255,.16);backdrop-filter:blur(8px);
+      display:flex;align-items:center;justify-content:center;color:#fff;
+      transition:background .2s;
+    }
+    .cam-icon-btn:hover{background:rgba(255,255,255,.28)}
+    .cam-icon-btn:disabled{opacity:.35;cursor:default}
+
+    .cam-bar{
+      display:flex;align-items:center;justify-content:space-around;
+      padding:20px 24px calc(24px + env(safe-area-inset-bottom,0px));
+      background:#000;
+    }
+    .cam-shutter{
+      width:72px;height:72px;border-radius:50%;cursor:pointer;
+      border:4px solid rgba(255,255,255,.9);background:transparent;
+      display:flex;align-items:center;justify-content:center;
+      transition:transform .12s;
+    }
+    .cam-shutter::after{content:'';width:56px;height:56px;border-radius:50%;background:#fff;transition:transform .12s}
+    .cam-shutter:active{transform:scale(.94)}
+    .cam-shutter:active::after{transform:scale(.88)}
+    .cam-shutter:disabled{opacity:.4;cursor:default}
+    .cam-side{width:56px;display:flex;justify-content:center}
+
+    .cam-state{
+      position:absolute;inset:0;z-index:3;
+      display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      padding:32px 28px;text-align:center;background:#000;
+    }
+    .cam-state.show{display:flex}
+    .cam-state-title{font-size:15px;font-weight:700;color:#fff}
+    .cam-state-sub{font-size:12.5px;color:rgba(255,255,255,.7);line-height:1.65;max-width:320px}
+    .cam-state .btn{max-width:280px}
+
+    /* Kilatan rana saat foto diambil */
+    .cam-flash{
+      position:absolute;inset:0;z-index:4;background:#fff;
+      opacity:0;pointer-events:none;
+    }
+    .cam-flash.fire{animation:camFlash .32s ease-out}
+    @keyframes camFlash{0%{opacity:.85}100%{opacity:0}}
   </style>
 </head>
 <body>
@@ -126,7 +208,7 @@
   <!-- ═══ HEADER ═══════════════════════════════════ -->
   <header class="header">
     <div style="display:flex;align-items:center;gap:12px">
-      <div class="hdr-back" onclick="navigate('index.html')">
+      <div class="hdr-back" onclick="navigate('home.html')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
       </div>
       <div class="hdr-title">Deteksi Mikroalga</div>
@@ -152,7 +234,7 @@
     <!-- ── Upload section ────────────────────────── -->
     <div id="upload-section">
       <div class="sec-lbl">
-        <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        <app-icon name="scan" class="ldi-acc" style="width:16px;height:16px"></app-icon>
         Langkah 1 · Upload Foto Sampel
       </div>
 
@@ -189,20 +271,20 @@
     <!-- ── Location input ─────────────────────────── -->
     <div id="loc-section" style="display:none">
       <div class="sec-lbl">
-        <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        <app-icon name="map" class="ldi-acc" style="width:16px;height:16px"></app-icon>
         Langkah 2 · Lokasi Pengambilan Sampel
       </div>
       <div class="input-wrap">
         <div class="loc-row">
           <input class="input-field" type="text" id="loc-input" placeholder="Nama sungai / lokasi" style="align-self:stretch"/>
           <div class="loc-btn" onclick="getLocation()" title="Gunakan GPS">
-            <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" colors="primary:#339966,secondary:#66cc99" style="width:22px;height:22px" class="ldi-acc"></lord-icon>
+            <app-icon name="map" class="ldi-acc" style="width:22px;height:22px"></app-icon>
           </div>
         </div>
         <div id="coords-text" style="font-size:11px;color:var(--muted);display:none">📍 <span id="coords-val"></span></div>
       </div>
       <button class="btn btn-primary" id="detect-btn" onclick="startDetection()" style="margin-top:4px">
-        <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="hover" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:20px;height:20px"></lord-icon>
+        <app-icon name="scan" style="width:20px;height:20px"></app-icon>
         Mulai Deteksi AI
       </button>
     </div>
@@ -210,7 +292,7 @@
     <!-- ── Results section ───────────────────────── -->
     <div class="results-wrap" id="results-section">
       <div class="sec-lbl">
-        <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+        <app-icon name="activity" class="ldi-acc" style="width:16px;height:16px"></app-icon>
         Hasil Deteksi
       </div>
 
@@ -232,7 +314,7 @@
       <!-- Analisis Kualitas Air (kekeruhan) -->
       <div class="card" id="water-card" style="padding:16px 18px;display:none">
         <div class="sec-lbl">
-          <lord-icon src="https://cdn.lordicon.com/bihamitm.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+          <app-icon name="activity" class="ldi-acc" style="width:16px;height:16px"></app-icon>
           Analisis Kualitas Air
         </div>
         <div class="water-grid">
@@ -253,7 +335,7 @@
       <!-- Tanya Algie about result -->
       <div class="card" style="padding:16px 18px">
         <div class="sec-lbl">
-          <lord-icon src="https://cdn.lordicon.com/hbathmmq.json" trigger="loop" style="width:16px;height:16px" class="ldi-acc"></lord-icon>
+          <app-icon name="sparkle" class="ldi-acc" style="width:16px;height:16px"></app-icon>
           Interpretasi Algie
         </div>
         <div style="display:flex;gap:10px">
@@ -287,6 +369,57 @@
   </div>
 </div>
 
+<!-- ═══ KAMERA LANGSUNG ═══════════════════════════ -->
+<div class="cam" id="cam" role="dialog" aria-modal="true" aria-label="Kamera">
+  <div class="cam-stage">
+    <video id="cam-video" playsinline autoplay muted></video>
+
+    <div class="cam-guide">
+      <div class="cam-ring"></div>
+      <div class="cam-hint" id="cam-hint">
+        Tempelkan lensa ponsel pada okuler foldscope, lalu posisikan bidang pandang di dalam lingkaran.
+      </div>
+    </div>
+
+    <div class="cam-top">
+      <button class="cam-icon-btn" onclick="closeCamera()" aria-label="Tutup kamera">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="cam-title">Ambil Foto Sampel</div>
+      <button class="cam-icon-btn" id="cam-switch" onclick="switchCamera()" aria-label="Ganti kamera" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 7h-3l-1.5-2h-7L7 7H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/>
+          <path d="M9.5 13a2.5 2.5 0 0 1 4.3-1.7"/><path d="M14.5 13a2.5 2.5 0 0 1-4.3 1.7"/>
+          <path d="M13.8 9.6v1.7h-1.7"/><path d="M10.2 16.4v-1.7h1.7"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="cam-flash" id="cam-flash"></div>
+
+    <!-- Status: memuat / galat / tidak didukung -->
+    <div class="cam-state" id="cam-state">
+      <div class="proc-ring" id="cam-spinner"></div>
+      <div class="cam-state-title" id="cam-state-title">Menyalakan kamera…</div>
+      <div class="cam-state-sub"  id="cam-state-sub">Izinkan akses kamera saat diminta browser.</div>
+      <button class="btn btn-primary" id="cam-state-action" style="display:none" onclick="camStateAction()">Coba Lagi</button>
+      <button class="btn btn-secondary" style="max-width:280px" onclick="closeCamera()">Tutup</button>
+    </div>
+  </div>
+
+  <div class="cam-bar">
+    <div class="cam-side"></div>
+    <button class="cam-shutter" id="cam-shutter" onclick="capturePhoto()" aria-label="Ambil foto" disabled></button>
+    <div class="cam-side">
+      <button class="cam-icon-btn" onclick="pickFromGallery()" aria-label="Pilih dari galeri">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-5.5 5.5L8 14l-5 5"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ PROCESSING OVERLAY ════════════════════════ -->
 <div class="processing" id="processing">
   <div class="proc-ring"></div>
@@ -307,30 +440,30 @@
 
 <!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
 <nav class="bnav">
-  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
+  <div class="nav-i" onclick="navSet(this);navigate('home.html')" data-nav="home">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="home" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Beranda</span>
   </div>
   <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="map" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Peta</span>
   </div>
   <div class="fab-wrap">
     <div class="fab">
-      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+      <app-icon name="scan" style="width:28px;height:28px"></app-icon>
     </div>
     <span class="fab-lbl">Deteksi</span>
   </div>
   <div class="nav-i" onclick="navSet(this);navigate('literacy.html')" data-nav="lit">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="book" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Literasi</span>
   </div>
   <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="user" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Profil</span>
   </div>
 </nav>
@@ -342,8 +475,54 @@ let currentUser   = null;
 let userCoords    = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  try { currentUser = await AuthService.requireAuth(); } catch {}
+  try { currentUser = await AuthService.requireAuth(); } catch { return; }
+
+  /* Mode riwayat: detect.html?id=<sampleId> menampilkan sampel tersimpan
+     (dibuka dari daftar riwayat di beranda, peta, atau profil). */
+  const sampleId = new URLSearchParams(location.search).get('id');
+  if (sampleId) await showSavedSample(sampleId);
 });
+
+/* ── Tampilkan sampel yang sudah tersimpan (read-only) ── */
+async function showSavedSample(sampleId) {
+  document.querySelector('.hdr-title').textContent = 'Riwayat Sampling';
+  try {
+    const sample = await DB.getSample(sampleId);
+    if (!sample) { showToast('Data sampling tidak ditemukan.'); return; }
+
+    detectionResult = sample;
+    renderResults(sample);
+
+    /* Tombol simpan tidak relevan untuk data yang sudah tersimpan */
+    document.getElementById('save-btn').style.display = 'none';
+    const again = document.querySelector('#results-section .btn-secondary');
+    if (again) {
+      again.textContent = 'Deteksi Baru';
+      again.setAttribute('onclick', "navigate('detect.html')");
+    }
+
+    /* Kartu foto + metadata di atas hasil */
+    const meta = document.createElement('div');
+    meta.className = 'card';
+    meta.style.cssText = 'padding:14px;margin-bottom:14px;display:flex;gap:12px;align-items:center';
+    meta.innerHTML = `
+      ${sample.imageUrl
+        ? `<img src="${sample.imageUrl}" alt="Foto sampel" loading="lazy"
+             style="width:64px;height:64px;border-radius:14px;object-fit:cover;flex-shrink:0"/>`
+        : '<div class="mon-ico" style="width:64px;height:64px;font-size:24px">🔬</div>'}
+      <div style="flex:1;min-width:0">
+        <div class="mon-loc">${sample.locationName}</div>
+        <div class="mon-meta">${fmtDate(sample.timestamp)}${sample.coords ? ' · 📍 GPS tercatat' : ''}</div>
+      </div>
+      <div class="mon-badge ${healthBadgeClass(sample.healthLabel)}">${sample.healthLabel}</div>`;
+
+    const results = document.getElementById('results-section');
+    results.insertBefore(meta, results.firstElementChild.nextSibling);
+  } catch (err) {
+    console.warn('Gagal memuat sampel:', err);
+    showToast('Gagal memuat data sampling.');
+  }
+}
 
 /* ── File handling ── */
 function handleFileSelect(e) {
@@ -360,11 +539,203 @@ function handleDrop(e) {
   const file = e.dataTransfer.files[0];
   if (file && file.type.startsWith('image/')) showPreview(file);
 }
-function openCamera() {
+/* ══════════════════════════════════════════════════════
+   KAMERA LANGSUNG
+   "Buka Kamera" benar-benar membuka kamera (getUserMedia)
+   dengan pratinjau langsung + tombol rana, bukan dialog
+   pemilih berkas. Pemilih berkas hanya dipakai sebagai
+   cadangan bila kamera tidak bisa diakses.
+══════════════════════════════════════════════════════ */
+let camStream = null;
+let camFacing = 'environment';   // 'environment' (belakang) | 'user' (depan)
+let camBusy   = false;
+
+function camSupported() {
+  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+}
+
+function camShowState(title, sub, actionLabel) {
+  document.getElementById('cam-state-title').textContent = title;
+  document.getElementById('cam-state-sub').textContent   = sub || '';
+  document.getElementById('cam-spinner').style.display   = actionLabel ? 'none' : 'block';
+
+  const act = document.getElementById('cam-state-action');
+  act.style.display = actionLabel ? 'flex' : 'none';
+  act.textContent   = actionLabel || '';
+  act.dataset.mode  = actionLabel === 'Pilih dari Galeri' ? 'gallery' : 'retry';
+
+  document.getElementById('cam-state').classList.add('show');
+}
+
+function camHideState() {
+  document.getElementById('cam-state').classList.remove('show');
+}
+
+function camStateAction() {
+  const mode = document.getElementById('cam-state-action').dataset.mode;
+  if (mode === 'gallery') { pickFromGallery(); return; }
+  startCameraStream();
+}
+
+async function openCamera() {
+  if (!camSupported()) {
+    /* Browser lawas / konteks tidak aman → jatuh ke kamera bawaan sistem */
+    showToast('Kamera dalam aplikasi tidak didukung browser ini.');
+    pickWithNativeCamera();
+    return;
+  }
+  document.getElementById('cam').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  await startCameraStream();
+}
+
+async function startCameraStream() {
+  stopCameraStream();
+  camHideState();
+  camShowState('Menyalakan kamera…', 'Izinkan akses kamera saat diminta browser.');
+  document.getElementById('cam-shutter').disabled = true;
+
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: camFacing },
+        width:  { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
+      audio: false,
+    });
+  } catch (err) {
+    _camError(err);
+    return;
+  }
+
+  const video = document.getElementById('cam-video');
+  video.srcObject = camStream;
+  video.classList.toggle('mirror', camFacing === 'user');
+  try { await video.play(); } catch {}
+
+  camHideState();
+  document.getElementById('cam-shutter').disabled = false;
+
+  /* Tombol ganti kamera hanya berguna bila ada lebih dari satu kamera */
+  try {
+    const cams = (await navigator.mediaDevices.enumerateDevices())
+      .filter(d => d.kind === 'videoinput');
+    document.getElementById('cam-switch').disabled = cams.length < 2;
+  } catch {
+    document.getElementById('cam-switch').disabled = true;
+  }
+}
+
+function _camError(err) {
+  console.warn('Kamera gagal dibuka:', err?.name, err?.message);
+  const messages = {
+    NotAllowedError:   ['Izin kamera ditolak',
+      'Aktifkan izin kamera untuk situs ini melalui ikon gembok di bilah alamat, lalu coba lagi.'],
+    NotFoundError:     ['Kamera tidak ditemukan',
+      'Perangkat ini tidak memiliki kamera yang bisa diakses browser.'],
+    NotReadableError:  ['Kamera sedang dipakai',
+      'Aplikasi lain sedang memakai kamera. Tutup aplikasi tersebut lalu coba lagi.'],
+    OverconstrainedError: ['Kamera tidak mendukung pengaturan ini',
+      'Coba ganti ke kamera lain pada perangkat Anda.'],
+    SecurityError:     ['Koneksi tidak aman',
+      'Kamera hanya dapat diakses melalui HTTPS atau localhost.'],
+  };
+  const [title, sub] = messages[err?.name] ||
+    ['Kamera gagal dibuka', err?.message || 'Terjadi kesalahan yang tidak diketahui.'];
+
+  const noCamera = err?.name === 'NotFoundError';
+  camShowState(title, sub, noCamera ? 'Pilih dari Galeri' : 'Coba Lagi');
+  document.getElementById('cam-shutter').disabled = true;
+}
+
+async function switchCamera() {
+  camFacing = camFacing === 'environment' ? 'user' : 'environment';
+  await startCameraStream();
+}
+
+function capturePhoto() {
+  if (camBusy) return;
+  const video = document.getElementById('cam-video');
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) { showToast('Kamera belum siap, tunggu sebentar.'); return; }
+
+  camBusy = true;
+  document.getElementById('cam-shutter').disabled = true;
+
+  const flash = document.getElementById('cam-flash');
+  flash.classList.remove('fire');
+  void flash.offsetWidth;               // paksa restart animasi
+  flash.classList.add('fire');
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  /* Pratinjau kamera depan dicerminkan; foto yang disimpan tidak. */
+  ctx.drawImage(video, 0, 0, w, h);
+
+  canvas.toBlob(blob => {
+    camBusy = false;
+    if (!blob) {
+      document.getElementById('cam-shutter').disabled = false;
+      showToast('Gagal mengambil foto. Coba lagi.');
+      return;
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const file  = new File([blob], `sampel-${stamp}.jpg`, { type: 'image/jpeg' });
+    closeCamera();
+    showPreview(file);
+    showToast('📸 Foto berhasil diambil!');
+  }, 'image/jpeg', 0.92);
+}
+
+function stopCameraStream() {
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+  const video = document.getElementById('cam-video');
+  if (video) video.srcObject = null;
+}
+
+function closeCamera() {
+  stopCameraStream();
+  camBusy = false;
+  document.getElementById('cam').classList.remove('show');
+  document.getElementById('cam-shutter').disabled = true;
+  camHideState();
+  document.body.style.overflow = '';
+}
+
+/* Ambil gambar dari galeri (tanpa memaksa kamera bawaan) */
+function pickFromGallery() {
+  closeCamera();
   const inp = document.getElementById('file-input');
-  inp.setAttribute('capture','environment');
+  inp.removeAttribute('capture');
   inp.click();
 }
+
+/* Cadangan terakhir: serahkan ke aplikasi kamera bawaan sistem.
+   Atribut `capture` dilepas kembali agar klik berikutnya pada zona
+   unggah tetap membuka pemilih berkas seperti biasa. */
+function pickWithNativeCamera() {
+  const inp = document.getElementById('file-input');
+  inp.setAttribute('capture', 'environment');
+  inp.click();
+  setTimeout(() => inp.removeAttribute('capture'), 1000);
+}
+
+/* Lepaskan kamera saat halaman ditinggalkan atau berpindah tab,
+   lalu nyalakan lagi begitu pengguna kembali dengan kamera terbuka. */
+window.addEventListener('pagehide', stopCameraStream);
+document.addEventListener('visibilitychange', () => {
+  const open = document.getElementById('cam').classList.contains('show');
+  if (document.hidden) stopCameraStream();
+  else if (open && !camStream) startCameraStream();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('cam').classList.contains('show')) closeCamera();
+});
 function showPreview(file) {
   selectedFile = file;
   const reader = new FileReader();
@@ -515,7 +886,7 @@ async function saveResult() {
   try {
     await DB.saveSample(currentUser.uid, selectedFile, detectionResult);
     showToast('✅ Hasil sampling berhasil disimpan!');
-    setTimeout(() => navigate('index.html'), 1200);
+    setTimeout(() => navigate('home.html'), 1200);
   } catch {
     showToast('Gagal menyimpan. Coba lagi.');
     btn.disabled = false; btn.textContent = 'Simpan Hasil Sampling';

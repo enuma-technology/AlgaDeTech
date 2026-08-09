@@ -78,30 +78,37 @@ const AuthService = (() => {
     return new Promise(resolve => {
       const unsub = auth.onAuthStateChanged(user => {
         unsub();
-        if (user) window.location.href = 'index.html';
+        if (user) window.location.href = 'home.html';
         resolve(user);
       });
     });
   }
 
-  /* ── Create initial Firestore user document ── */
+  /* ── Create initial Firestore user document ──
+     Skema users v2 — sejajar dengan db.js (_profileView).
+     Dibuat hanya sekali; login berikutnya tidak menimpa progres. */
   async function _createUserProfile(user) {
     const ref  = db.collection('users').doc(user.uid);
     const snap = await ref.get();
-    if (!snap.exists) {
-      await ref.set({
-        displayName:  user.displayName || 'Pengguna',
-        email:        user.email,
-        avatar:       user.photoURL || null,
-        role:         'citizen',
-        points:       0,
-        level:        1,
-        badges:       [],
-        totalSamples: 0,
-        createdAt:    firebase.firestore.FieldValue.serverTimestamp(),
-        settings:     { theme: 'light-neuro', notifications: true }
-      });
-    }
+    if (snap.exists) return;
+
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    await ref.set({
+      schemaVersion: 2,
+      uid:           user.uid,
+      displayName:   (user.displayName || 'Pengguna').trim().slice(0, 80),
+      email:         (user.email || '').toLowerCase() || null,
+      avatar:        user.photoURL || null,
+      role:          'citizen',
+      points:        0,
+      level:         1,
+      badges:        [],
+      totalSamples:  0,
+      lastSampleAt:  null,
+      settings:      { theme: 'light-neuro', notifications: true },
+      createdAt:     now,
+      updatedAt:     now
+    });
   }
 
   return {

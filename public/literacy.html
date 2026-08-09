@@ -6,7 +6,7 @@
   <title>AlgaDeTech — Literasi</title>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
-  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <script src="js/icons.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
@@ -111,7 +111,7 @@
     <!-- ── Search ─────────────────────────────────── -->
     <div class="search-wrap">
       <div class="search-inner">
-        <lord-icon src="https://cdn.lordicon.com/msoeawqm.json" trigger="hover" colors="primary:#5b8c72,secondary:#5b8c72" style="width:18px;height:18px"></lord-icon>
+        <app-icon name="search" style="width:18px;height:18px"></app-icon>
         <input class="search-input" id="search-input" type="text" placeholder="Cari spesies, topik, artikel…" oninput="handleSearch(this.value)"/>
         <svg id="clear-icon" style="cursor:pointer;display:none;color:var(--muted)" onclick="clearSearch()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </div>
@@ -184,30 +184,30 @@
 
 <!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
 <nav class="bnav">
-  <div class="nav-i" onclick="navSet(this);navigate('index.html')" data-nav="home">
+  <div class="nav-i" onclick="navSet(this);navigate('home.html')" data-nav="home">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jxqudxes.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="home" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Beranda</span>
   </div>
   <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/dxjjmptd.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="map" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Peta</span>
   </div>
   <div class="fab-wrap" onclick="navigate('detect.html')">
     <div class="fab">
-      <lord-icon src="https://cdn.lordicon.com/kkvxgpti.json" trigger="loop" colors="primary:#ffffff,secondary:rgba(255,255,255,0.7)" style="width:28px;height:28px"></lord-icon>
+      <app-icon name="scan" style="width:28px;height:28px"></app-icon>
     </div>
     <span class="fab-lbl">Deteksi</span>
   </div>
   <div class="nav-i" onclick="navSet(this)" data-nav="lit">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/iifryyua.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="book" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Literasi</span>
   </div>
   <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
     <div class="nav-ind"></div>
-    <lord-icon src="https://cdn.lordicon.com/jhakbxlk.json" trigger="hover" style="width:24px;height:24px" class="ldi-nav"></lord-icon>
+    <app-icon name="user" class="ldi-nav" style="width:24px;height:24px"></app-icon>
     <span class="nl">Profil</span>
   </div>
 </nav>

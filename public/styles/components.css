@@ -348,7 +348,7 @@ body::before{
 .nav-ind{position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--accent);border-radius:2px;opacity:0;transition:opacity .2s}
 .nav-i.on .nav-ind{opacity:1}
 .nav-i.on{background:var(--accent-faint)}
-.nav-i.on lord-icon{filter:drop-shadow(0 0 5px var(--glow))}
+.nav-i.on app-icon{filter:drop-shadow(0 0 5px var(--glow))}
 .nl{font-size:var(--fs-xs);color:var(--muted);font-weight:var(--fw-med);transition:color .2s}
 .nav-i.on .nl{color:var(--accent)}
 .fab-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
@@ -373,8 +373,28 @@ body::before{
 .donut-num{font-size:22px;font-weight:var(--fw-black);color:var(--text);line-height:1}
 .donut-sub{font-size:9px;color:var(--muted)}
 
-/* ── Lord-icon ───────────────────────────────────── */
-lord-icon{display:block;pointer-events:none}
+/* ── Ikon inline (<app-icon>) ────────────────────────
+   Dirender oleh js/icons.js sebagai SVG `currentColor`,
+   sehingga pewarnaan per tema cukup lewat CSS di bawah. */
+app-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;flex-shrink:0;pointer-events:none;
+  color:var(--muted);
+}
+app-icon svg{width:100%;height:100%;display:block}
+
+.ldi-acc{color:var(--accent)}
+.ldi-sec{color:var(--muted)}
+.ldi-nav{color:var(--muted)}
+.nav-i.on .ldi-nav{color:var(--accent)}
+
+/* Konteks berlatar gradien → ikon putih */
+.act-detect app-icon,
+.fab app-icon,
+.upload-icon app-icon,
+.loc-btn:hover app-icon{color:#fff}
+.act-lit app-icon,
+.mon-ico app-icon{color:var(--accent)}
 
 /* ── Ripple ──────────────────────────────────────── */
 .rip{position:relative;overflow:hidden}

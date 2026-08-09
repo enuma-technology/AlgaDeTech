@@ -1,29 +1,151 @@
 rules_version = '2';
+
+/* ================================================================
+   AlgaDeTech — Firestore Security Rules
+
+   Selain mengatur SIAPA yang boleh menulis, aturan ini juga menjaga
+   BENTUK data agar koleksi tetap rapi: field wajib, tipe, rentang
+   nilai, panjang teks, dan stempel waktu server semuanya divalidasi
+   di sisi server — bukan hanya di klien (public/js/db.js).
+
+   Koleksi:
+     users/{uid}          profil + statistik + lencana   (privat pemilik)
+     samples/{sampleId}   hasil sampling mikroalga       (baca publik)
+     contacts/{autoId}    pesan dari halaman company profile (tulis saja)
+     articles, species    konten literasi                (baca publik)
+   ================================================================ */
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /* ── Users ──────────────────────────────────────────────
-       Setiap user hanya boleh baca/tulis dokumennya sendiri. */
+    /* ── Helper umum ─────────────────────────────────────── */
+    function signedIn()   { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function d()          { return request.resource.data; }
+
+    function isText(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+    function inRange(value, min, max) {
+      return value is number && value >= min && value <= max;
+    }
+    function changed(keys) {
+      return d().diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
+    /* ── users/{uid} ──────────────────────────────────────
+       Profil, statistik, dan lencana milik satu pengguna.
+       Hanya pemilik yang boleh membaca maupun menulis, dan
+       field identitas tidak boleh berubah setelah dibuat. */
     match /users/{uid} {
-      allow read:   if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == uid;
-      allow update: if request.auth != null && request.auth.uid == uid;
+
+      function validProfile() {
+        return (!('points'       in d()) || inRange(d().points, 0, 100000000))
+            && (!('totalSamples' in d()) || inRange(d().totalSamples, 0, 1000000))
+            && (!('level'        in d()) || inRange(d().level, 1, 99))
+            && (!('displayName'  in d()) || isText(d().displayName, 1, 80))
+            && (!('badges'       in d()) || (d().badges is list && d().badges.size() <= 50))
+            && (!('role'         in d()) || d().role in ['citizen', 'researcher', 'admin']);
+      }
+
+      allow read:   if isOwner(uid);
+      allow create: if isOwner(uid) && d().uid == uid && validProfile();
+      allow update: if isOwner(uid) && validProfile()
+                    && !changed(['uid', 'role', 'createdAt']);
       allow delete: if false;
     }
 
-    /* ── Samples (data sampling mikroalga) ──────────────────
-       Publik boleh baca (untuk peta crowdsensing).
-       Hanya pemilik yang boleh membuat/mengubah/menghapus. */
+    /* ── samples/{sampleId} ───────────────────────────────
+       Hasil sampling mikroalga. Dibaca publik untuk peta
+       crowdsensing; ditulis hanya oleh pemiliknya dengan
+       bentuk dokumen skema v2 yang divalidasi ketat. */
     match /samples/{sampleId} {
+
+      function validLocation() {
+        return d().location is map
+            && isText(d().location.name, 1, 120)
+            && (d().location.coords == null || (
+                 inRange(d().location.coords.lat,  -90,  90) &&
+                 inRange(d().location.coords.lng, -180, 180)));
+      }
+
+      function validImage() {
+        return d().image is map
+            && isText(d().image.url, 1, 2000)
+            && d().image.path is string
+            && d().image.path.matches('samples/' + request.auth.uid + '/.*');
+      }
+
+      function validHealth() {
+        return d().health is map
+            && inRange(d().health.score, 0, 100)
+            && d().health.label in ['Baik', 'Sedang', 'Kurang Baik', 'Perlu Perhatian']
+            && inRange(d().health.shannonH, 0, 20)
+            && d().health.eutrophicFlag is bool;
+      }
+
+      function validSample() {
+        return d().keys().hasAll([
+                 'schemaVersion', 'sampleId', 'uid', 'timestamp', 'createdAt',
+                 'location', 'image', 'health', 'detections', 'summary'
+               ])
+            && d().schemaVersion == 2
+            && d().sampleId == sampleId
+            && d().uid == request.auth.uid
+            && d().timestamp == request.time
+            && d().createdAt == request.time
+            && validLocation()
+            && validImage()
+            && validHealth()
+            && d().detections is list
+            && d().detections.size() <= 40
+            && d().summary is map
+            && inRange(d().summary.speciesCount, 0, 40);
+      }
+
       allow read:   if true;
-      allow create: if request.auth != null
-                    && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if request.auth != null
-                    && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && validSample();
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && !changed(['uid', 'sampleId', 'createdAt', 'schemaVersion']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    /* ── Articles & Species (konten literasi) ───────────────
-       Baca publik. Tulis hanya lewat Admin SDK (server/seed). */
+    /* ── contacts/{autoId} ────────────────────────────────
+       Pesan dari form di halaman company profile.
+       Boleh dibuat siapa saja (termasuk tamu) tetapi bentuknya
+       dikunci, dan tidak seorang pun boleh membacanya dari klien —
+       hanya lewat Firebase Console / Admin SDK. */
+    match /contacts/{contactId} {
+
+      function validContact() {
+        return d().keys().hasOnly([
+                 'schemaVersion', 'name', 'email', 'subject', 'message',
+                 'status', 'source', 'uid', 'userAgent', 'createdAt'
+               ])
+            && d().keys().hasAll([
+                 'schemaVersion', 'name', 'email', 'subject', 'message',
+                 'status', 'source', 'createdAt'
+               ])
+            && d().schemaVersion == 1
+            && isText(d().name,    2,   80)
+            && isText(d().email,   5,  160)
+            && d().email.matches('[^@\\s]+@[^@\\s]+[.][^@\\s]{2,}')
+            && isText(d().subject, 1,  120)
+            && isText(d().message, 10, 2000)
+            && d().status == 'new'
+            && d().source == 'company-profile'
+            && (!('uid' in d())       || d().uid == null || d().uid is string)
+            && (!('userAgent' in d()) || isText(d().userAgent, 1, 300))
+            && d().createdAt == request.time;
+      }
+
+      allow create: if validContact();
+      allow read, update, delete: if false;
+    }
+
+    /* ── Konten literasi ──────────────────────────────────
+       Baca publik. Tulis hanya lewat Admin SDK (scripts/seed.js). */
     match /articles/{id} {
       allow read:  if true;
       allow write: if false;
@@ -31,6 +153,11 @@ service cloud.firestore {
     match /species/{id} {
       allow read:  if true;
       allow write: if false;
+    }
+
+    /* ── Tolak sisanya ───────────────────────────────────── */
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

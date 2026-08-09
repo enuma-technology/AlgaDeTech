@@ -1,2 +1,141 @@
 # AlgaDeTech
-Aplikasi untuk mendeteksi jenis mikroalga beserta tingkat kekeruhan pada perairan sungai.
+
+Aplikasi untuk mendeteksi jenis mikroalga beserta tingkat kekeruhan pada perairan sungai,
+lalu menerjemahkannya menjadi **River Health Score** 0–100.
+
+Dibangun sebagai PWA di atas Firebase Hosting + Firestore + Storage, dengan inferensi
+YOLOv8m yang dapat berjalan di browser (ONNX Runtime Web) maupun di Cloud Functions (Python).
+
+---
+
+## Struktur Halaman
+
+| Berkas | Peran | Butuh login |
+|---|---|---|
+| `public/index.html` | **Company profile** — landing publik: profil, visi–misi, fitur, metodologi, tim, FAQ, form kontak | tidak |
+| `public/home.html` | **Beranda aplikasi** — ringkasan kondisi sungai, lencana, riwayat sampling | ya |
+| `public/auth.html` | Masuk / daftar (email–password & Google) | — |
+| `public/onboarding.html` | Pengenalan 4 slide untuk pengguna baru | tidak |
+| `public/detect.html` | Alur deteksi; juga menampilkan sampel tersimpan lewat `detect.html?id=<sampleId>` | ya |
+| `public/map.html` | Peta titik sampling (Leaflet) | ya |
+| `public/literacy.html`, `public/article.html` | Konten literasi lingkungan | tidak |
+| `public/profile.html` | Profil, poin, level, lencana, pengaturan | ya |
+| `public/sample-ui.html` | Mockup desain mandiri (tidak ditautkan dari aplikasi) | — |
+
+Alur masuk: `index.html` → tombol **Buka Aplikasi** mengarahkan otomatis ke
+`home.html` (sudah login), `auth.html` (sudah pernah onboarding), atau `onboarding.html`
+(pengguna baru). `manifest.json` memakai `start_url: /home.html`, sehingga PWA yang
+dipasang langsung membuka aplikasi, bukan halaman profil.
+
+---
+
+## Struktur Data Firestore
+
+Semua penulisan melewati `public/js/db.js`, yang menormalkan nilai (tanpa `undefined`,
+`NaN`, atau teks tak terbatas) sebelum dikirim. Bentuk dokumen juga divalidasi ulang di
+`firestore.rules`, sehingga koleksi tetap rapi meski ditulis dari klien.
+
+### `samples/{sampleId}` — skema v2
+
+```jsonc
+{
+  "schemaVersion": 2,
+  "sampleId": "…",                  // sama dengan ID dokumen
+  "uid": "…",                       // pemilik
+  "timestamp":  "<serverTimestamp>", // kunci pengurutan seluruh query
+  "createdAt":  "<serverTimestamp>",
+  "updatedAt":  "<serverTimestamp>",
+
+  "location": { "name": "Sungai Ciliwung", "coords": { "lat": -6.2, "lng": 106.8 }, "hasCoords": true },
+  "image":    { "url": "https://…", "path": "samples/<uid>/<sampleId>.jpg", "sizeBytes": 214233, "contentType": "image/jpeg" },
+  "health":   { "score": 82, "label": "Baik", "source": "ai+air", "shannonH": 3.12,
+                "eutrophicFlag": false, "dominantGenus": "Chlorella" },
+
+  "detections": [                    // terurut dari jumlah sel terbanyak
+    { "name": "Chlorella_sp", "klass": "Chlorophyceae", "count": 12, "confidence": 0.94, "indicator": "bersih" }
+  ],
+  "summary":  { "speciesCount": 1, "totalDetected": 12, "avgConfidence": 0.94 },
+  "water":    { "clarityScore": 71, "turbidityIndex": 29, "turbidity": "Jernih",
+                "bloomRisk": 0.12, "colorCast": "Hijau", "greenRatio": 0.38, "brightness": 0.62 }
+}
+```
+
+Perubahan penting dibanding versi sebelumnya:
+
+- Empat array sejajar (`species`/`counts`/`confidences`/`indicators`) digabung menjadi satu
+  array objek `detections` — tidak mungkin lagi kehilangan keselarasan indeks.
+- Field dikelompokkan (`location` / `image` / `health` / `summary` / `water`).
+- `image.path` disimpan, sehingga penghapusan foto tidak lagi menebak nama berkas.
+- Penulisan sampel + pembaruan statistik pengguna dibungkus **WriteBatch** (atomik) dan
+  memakai `set(..., { merge: true })`, sehingga tetap benar walau dokumen `users` belum ada.
+- Dokumen lama (v1) tetap terbaca: setiap pembacaan melewati normalisasi di `db.js` yang
+  mengembalikan bentuk sama untuk semua versi, jadi tidak perlu migrasi data.
+
+### `users/{uid}`
+
+```jsonc
+{
+  "schemaVersion": 2, "uid": "…", "displayName": "…", "email": "…", "avatar": null,
+  "role": "citizen", "points": 120, "level": 2, "totalSamples": 12, "badges": ["explorer", "guardian"],
+  "settings": { "theme": "light-neuro", "notifications": true },
+  "createdAt": "…", "updatedAt": "…", "lastSampleAt": "…"
+}
+```
+
+Lencana dan level tidak diberikan secara manual: `DB.syncProgress(uid)` menghitungnya
+dari data sampling yang benar-benar ada (jumlah sampling, spesies unik, lokasi unik,
+sungai berlabel “Baik”) dan hanya menambahkan yang belum dimiliki.
+
+### `contacts/{autoId}`
+
+Pesan dari form di halaman company profile. Boleh **dibuat** siapa saja (termasuk tamu),
+tetapi tidak dapat dibaca/diubah dari klien — hanya lewat Firebase Console atau Admin SDK.
+
+```jsonc
+{
+  "schemaVersion": 1, "name": "…", "email": "…", "subject": "Kolaborasi Riset",
+  "message": "…", "status": "new", "source": "company-profile",
+  "uid": null, "userAgent": "…", "createdAt": "<serverTimestamp>"
+}
+```
+
+### `articles/{id}` & `species/{id}`
+
+Konten literasi. Baca publik, tulis hanya lewat Admin SDK (`scripts/seed.js`).
+
+### Indeks
+
+`firestore.indexes.json` mendaftarkan composite index `samples(uid ASC, timestamp DESC)`
+yang dibutuhkan query riwayat per pengguna. Selama indeks belum dideploy, `DB.getSamples()`
+otomatis mundur ke query sederhana lalu mengurutkan di klien agar UI tetap berjalan.
+
+---
+
+## Ikon
+
+Ikon antarmuka memakai SVG inline melalui elemen kustom `<app-icon name="…">`
+(`public/js/icons.js`). Sebelumnya aplikasi memuat `cdn.lordicon.com`, tetapi mayoritas
+berkas ikon di sana sudah mengembalikan 404 — ikon navigasi hilang dan setiap halaman
+melempar galat JSON. SVG inline juga membuat ikon tetap tampil saat offline.
+
+Warna ikon diatur murni lewat CSS (`currentColor`): `.ldi-acc` → `--accent`,
+`.ldi-sec`/`.ldi-nav` → `--muted`.
+
+---
+
+## Menjalankan
+
+```bash
+firebase emulators:start --only hosting     # http://localhost:5000
+firebase deploy --only hosting,firestore:rules,firestore:indexes,storage
+node scripts/seed.js                        # butuh GOOGLE_APPLICATION_CREDENTIALS
+```
+
+---
+
+## Yang perlu diisi sendiri
+
+- `public/index.html` — bagian **Tim** (nama, peran, inisial) dan **Kontak**
+  (email, situs, wilayah) masih berisi placeholder; keduanya ditandai komentar HTML.
+- `public/models/` — berkas model ONNX. Selama belum ada, aplikasi otomatis berjalan
+  dalam mode analisis kualitas air.

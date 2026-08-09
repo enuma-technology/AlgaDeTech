@@ -95,18 +95,35 @@ const ARTICLES = [
   },
 ];
 
-/* ── SEED ────────────────────────────────────────────────────── */
+/* ── SEED ──────────────────────────────────────────────────────
+   Ditulis dengan { merge: true } agar aman dijalankan ulang:
+   konten diperbarui tanpa menghapus field lain, dan `createdAt`
+   yang sudah ada tidak ditimpa (dipakai untuk pengurutan). */
 async function seed() {
   const batch = db.batch();
 
-  SPECIES.forEach(s => {
+  SPECIES.forEach((s, i) => {
     const { id, ...data } = s;
-    batch.set(db.collection('species').doc(id), { ...data, createdAt: now });
+    batch.set(db.collection('species').doc(id), {
+      schemaVersion: 1,
+      ...data,
+      order:     i,
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    }, { merge: true });
   });
 
-  ARTICLES.forEach(a => {
+  ARTICLES.forEach((a, i) => {
     const { id, ...data } = a;
-    batch.set(db.collection('articles').doc(id), { ...data, createdAt: now });
+    batch.set(db.collection('articles').doc(id), {
+      schemaVersion: 1,
+      ...data,
+      order:     i,
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    }, { merge: true });
   });
 
   await batch.commit();

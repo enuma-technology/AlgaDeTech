@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light-neuro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#339966"/>
+  <title>AlgaDeTech — Beranda</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/components.css"/>
+  <script src="js/icons.js"></script>
+  <!-- Firebase compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+<div class="app pg-enter" id="app">
+
+  <!-- ═══ HEADER ═══════════════════════════════════ -->
+  <header class="header">
+    <a class="logo" href="index.html" title="Tentang AlgaDeTech" style="text-decoration:none">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+          <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
+          <circle cx="12" cy="7" r="2"/>
+          <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">AlgaDeTech</div>
+        <div class="logo-sub">Bioindikator Sungai</div>
+      </div>
+    </a>
+    <div class="hdr-right">
+      <div class="theme-pill">
+        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')" title="Light">☀️</button>
+        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')"  title="Dark">🌙</button>
+        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')"       title="Glass">💎</button>
+      </div>
+      <div class="notif-btn" onclick="navigate('profile.html')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="avatar" id="hdr-avatar" onclick="navigate('profile.html')">N</div>
+    </div>
+  </header>
+
+  <!-- ═══ CONTENT ═══════════════════════════════════ -->
+  <div class="content" id="cnt">
+
+    <!-- ── Hero card ─────────────────────────────── -->
+    <div class="hero" id="hero-card">
+      <div class="hero-inner">
+        <div class="hero-txt">
+          <h2>Selamat datang,</h2>
+          <h1 id="hero-name">Pengguna 👋</h1>
+          <div class="hero-badge" id="hero-badge">🌿 Penjaga Sungai</div>
+        </div>
+        <svg class="algie" viewBox="0 0 100 110" fill="none">
+          <defs><radialGradient id="bgH" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#99ddbb"/><stop offset="100%" stop-color="#2d8a5e"/>
+          </radialGradient></defs>
+          <ellipse cx="50" cy="60" rx="33" ry="38" fill="url(#bgH)"/>
+          <ellipse cx="43" cy="50" rx="10" ry="12" fill="rgba(255,255,255,.10)"/>
+          <ellipse cx="41" cy="54" rx="8" ry="9" fill="white"/>
+          <ellipse cx="59" cy="54" rx="8" ry="9" fill="white"/>
+          <circle cx="42.5" cy="55.5" r="5" fill="#07301a"/>
+          <circle cx="60.5" cy="55.5" r="5" fill="#07301a"/>
+          <circle cx="44" cy="53.5" r="2" fill="white"/>
+          <circle cx="62" cy="53.5" r="2" fill="white"/>
+          <ellipse cx="34" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
+          <ellipse cx="66" cy="64" rx="5" ry="3" fill="rgba(255,160,160,.28)"/>
+          <path d="M41 67 Q50 74 59 67" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <line x1="50" y1="22" x2="50" y2="35" stroke="#2d8a5e" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M50 24 Q44 14 37 11 Q42 19 50 24" fill="#66cc99"/>
+          <path d="M50 24 Q56 14 63 11 Q58 19 50 24" fill="#99ddbb"/>
+          <path d="M17 57 Q10 48 13 38 Q18 48 23 54" fill="#66cc99" opacity=".85"/>
+          <path d="M83 57 Q90 48 87 38 Q82 48 77 54" fill="#66cc99" opacity=".85"/>
+        </svg>
+      </div>
+      <div class="bubble" id="algie-tip">"Ayo pantau sungai hari ini! 🔬"</div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-val" id="stat-species">—</div><div class="hstat-lbl">Spesies</div></div>
+        <div class="hstat"><div class="hstat-val" id="stat-score" style="color:#ffe08a">—</div><div class="hstat-lbl">Skor Air</div></div>
+        <div class="hstat"><div class="hstat-val" id="stat-samples">—</div><div class="hstat-lbl">Sampling</div></div>
+      </div>
+    </div>
+
+    <!-- ── River health card ──────────────────────── -->
+    <div class="card" style="padding:18px 20px" id="health-card">
+      <div class="sec-lbl" style="position:relative">
+        <app-icon name="activity" class="ldi-sec" style="width:16px;height:16px"></app-icon>
+        Kondisi Terakhir · <span id="health-loc">Memuat…</span>
+      </div>
+      <!-- Health card top accent line -->
+      <style>.health-acc-line{position:absolute;top:0;left:18%;right:18%;height:2px;background:var(--grad);border-radius:0 0 3px 3px;box-shadow:0 0 12px var(--glow)}</style>
+      <div class="health-acc-line"></div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="donut">
+          <svg id="donut-svg" width="92" height="92" viewBox="0 0 92 92">
+            <defs><linearGradient id="dg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#339966"/><stop offset="100%" stop-color="#66cc99"/>
+            </linearGradient></defs>
+            <circle cx="46" cy="46" r="37" stroke="var(--border)" stroke-width="9" fill="none"/>
+            <circle id="donut-arc" cx="46" cy="46" r="37" stroke="url(#dg)" stroke-width="9" fill="none"
+              stroke-dasharray="167 65" stroke-linecap="round"/>
+          </svg>
+          <div class="donut-lbl"><div class="donut-num" id="health-score">—</div><div class="donut-sub">/100</div></div>
+        </div>
+        <div>
+          <h3 id="health-label" style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px">Memuat…</h3>
+          <p id="health-desc" style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:10px">Mengambil data terakhir…</p>
+          <span class="tag tag-warn" id="health-tag">⏳ Memuat</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+        <div><div class="m-row"><span class="m-lbl">Indeks Shannon H'</span><span class="m-val" id="shannon-val">—</span></div>
+          <div class="bar"><div class="bar-fill" id="shannon-bar" style="width:0%"></div></div></div>
+        <div><div class="m-row"><span class="m-lbl">Keanekaragaman Spesies</span><span class="m-val" id="richness-val">—</span></div>
+          <div class="bar"><div class="bar-fill" id="richness-bar" style="width:0%"></div></div></div>
+        <div><div class="m-row"><span class="m-lbl">Confidence Score Model</span><span class="m-val" id="conf-val">—</span></div>
+          <div class="bar"><div class="bar-fill" id="conf-bar" style="width:0%"></div></div></div>
+      </div>
+      <svg class="deco" viewBox="0 0 110 110" fill="none">
+        <circle cx="80" cy="80" r="52" fill="#339966"/><circle cx="65" cy="95" r="28" fill="#66cc99"/>
+        <circle cx="95" cy="65" r="16" fill="#99ddbb"/><circle cx="105" cy="105" r="6" fill="#d3feea"/>
+      </svg>
+    </div>
+
+    <!-- ── Action grid ────────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Fitur Utama</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="act act-detect rip" onclick="navigate('detect.html')">
+          <div class="act-ico"><app-icon name="scan" style="width:26px;height:26px"></app-icon></div>
+          <div>
+            <div class="act-title">Deteksi Mikroalga</div>
+            <div class="act-desc">Upload foto foldscope, AI mendeteksi spesies & kualitas air.</div>
+            <div class="act-link">Mulai <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+          </div>
+          <svg style="position:absolute;bottom:-10px;right:-10px;width:90px;height:90px;opacity:.12" viewBox="0 0 90 90" fill="none"><circle cx="60" cy="60" r="42" fill="white"/><circle cx="44" cy="72" r="20" fill="white"/></svg>
+        </div>
+        <div class="act act-lit rip" onclick="navigate('literacy.html')">
+          <div class="act-ico"><app-icon name="book" class="ldi-acc" style="width:26px;height:26px"></app-icon></div>
+          <div>
+            <div class="act-title">Literasi Lingkungan</div>
+            <div class="act-desc">Pelajari jenis mikroalga, eutrofikasi & cara menjaga sungai.</div>
+            <div class="act-link">Belajar <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+          </div>
+          <svg class="deco" viewBox="0 0 110 110" fill="none"><circle cx="80" cy="80" r="48" fill="#339966"/><circle cx="95" cy="60" r="22" fill="#66cc99"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Badges ─────────────────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Lencana Saya</span><span class="see-all" onclick="navigate('profile.html')">Lihat semua</span></div>
+      <div class="badge-row" id="badge-row">
+        <div class="badge-item"><div class="badge-circle earned">🏞️</div><div class="badge-lbl">Penjelajah Sungai</div></div>
+        <div class="badge-item"><div class="badge-circle locked">🔬</div><div class="badge-lbl">Ahli Mikroalga</div></div>
+        <div class="badge-item"><div class="badge-circle locked">🌱</div><div class="badge-lbl">Penjaga Lingkungan</div></div>
+        <div class="badge-item"><div class="badge-circle locked">📊</div><div class="badge-lbl">Data Analyst</div></div>
+        <div class="badge-item"><div class="badge-circle locked">🗺️</div><div class="badge-lbl">Kartografer</div></div>
+      </div>
+    </div>
+
+    <!-- ── Riwayat monitoring ─────────────────────── -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Riwayat Monitoring</span><span class="see-all" onclick="navigate('map.html')">Semua</span></div>
+      <div class="mon-list" id="mon-list">
+        <!-- Skeleton loaders -->
+        <div style="height:72px;border-radius:18px" class="skel"></div>
+        <div style="height:72px;border-radius:18px" class="skel"></div>
+        <div style="height:72px;border-radius:18px" class="skel"></div>
+      </div>
+    </div>
+
+    <div style="height:6px"></div>
+  </div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══════════════════════════════════ -->
+<nav class="bnav">
+  <div class="nav-i" onclick="navSet(this);navigate('home.html')" data-nav="home">
+    <div class="nav-ind"></div>
+    <app-icon name="home" class="ldi-nav" style="width:24px;height:24px"></app-icon>
+    <span class="nl">Beranda</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('map.html')" data-nav="map">
+    <div class="nav-ind"></div>
+    <app-icon name="map" class="ldi-nav" style="width:24px;height:24px"></app-icon>
+    <span class="nl">Peta</span>
+  </div>
+  <div class="fab-wrap" onclick="navigate('detect.html')">
+    <div class="fab">
+      <app-icon name="scan" style="width:28px;height:28px"></app-icon>
+    </div>
+    <span class="fab-lbl">Deteksi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('literacy.html')" data-nav="lit">
+    <div class="nav-ind"></div>
+    <app-icon name="book" class="ldi-nav" style="width:24px;height:24px"></app-icon>
+    <span class="nl">Literasi</span>
+  </div>
+  <div class="nav-i" onclick="navSet(this);navigate('profile.html')" data-nav="profile">
+    <div class="nav-ind"></div>
+    <app-icon name="user" class="ldi-nav" style="width:24px;height:24px"></app-icon>
+    <span class="nl">Profil</span>
+  </div>
+</nav>
+
+<script>
+/* ── Load user data & samples ─── */
+const tips = [
+  '"Ayo pantau sungai hari ini! 🔬"',
+  '"Euglena banyak? Cek kadar nutriennya! 💧"',
+  '"Diversitas tinggi = sungai sehat! 🌿"',
+  '"Setiap sampling menyelamatkan sungai! 🏞️"'
+];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  /* Rotate tip */
+  const tipEl = document.getElementById('algie-tip');
+  if (tipEl) tipEl.textContent = tips[Math.floor(Math.random() * tips.length)];
+
+  try {
+    const user = await AuthService.requireAuth();
+
+    /* Update avatar & name */
+    const name = user.displayName || 'Pengguna';
+    document.getElementById('hero-name').textContent = name.split(' ')[0] + ' 👋';
+    document.getElementById('hdr-avatar').textContent = name.charAt(0).toUpperCase();
+
+    /* Load profile */
+    const profile = await DB.getUserProfile(user.uid);
+    if (profile) {
+      document.getElementById('stat-samples').textContent = profile.totalSamples || 0;
+      updateBadges(profile.badges || []);
+    }
+
+    /* Load most recent sample */
+    const samples = await DB.getSamples(user.uid, 5);
+    renderSamples(samples);
+
+    if (samples.length > 0) {
+      const latest = samples[0];
+      updateHealthCard(latest);
+      document.getElementById('stat-species').textContent = latest.species?.length || 0;
+      document.getElementById('stat-score').textContent   = latest.healthScore || '—';
+    }
+  } catch {}
+});
+
+function updateHealthCard(s) {
+  document.getElementById('health-loc').textContent   = s.locationName || 'Tidak diketahui';
+  document.getElementById('health-score').textContent = s.healthScore  || 0;
+  document.getElementById('health-label').textContent = s.healthLabel  || '—';
+
+  const desc = {
+    'Baik':            'Komunitas mikroalga sehat. Keanekaragaman tinggi terpantau. 🌿',
+    'Sedang':          `Terdeteksi dominasi ${s.dominantGenus||'—'}. Tekanan nutrien moderat.`,
+    'Kurang Baik':     'Penurunan diversitas terdeteksi. Diperlukan pemantauan lanjut.',
+    'Perlu Perhatian': 'Indikasi pencemaran tinggi. Segera laporkan ke pihak berwenang!'
+  };
+  document.getElementById('health-desc').textContent = desc[s.healthLabel] || '—';
+
+  const tagClass = { 'Baik':'tag-good','Sedang':'tag-warn','Kurang Baik':'tag-bad','Perlu Perhatian':'tag-bad' };
+  const tagIcon  = { 'Baik':'✅','Sedang':'⚠️','Kurang Baik':'🔴','Perlu Perhatian':'🚨' };
+  const tagEl    = document.getElementById('health-tag');
+  tagEl.className = `tag ${tagClass[s.healthLabel]||'tag-warn'}`;
+  tagEl.textContent = `${tagIcon[s.healthLabel]||'⚠️'} ${s.healthLabel}`;
+
+  /* Donut arc — circumference 37*2π ≈ 232.5 */
+  const circ = 232.5;
+  const fill = circ * (s.healthScore / 100);
+  document.getElementById('donut-arc').setAttribute('stroke-dasharray', `${fill} ${circ - fill}`);
+
+  /* Bars */
+  const hNorm  = Math.min((s.shannonH || 0) / 4, 1) * 100;
+  const rNorm  = Math.min((s.species?.length || 0) / 20, 1) * 100;
+  const cNorm  = s.confidences?.length
+    ? s.confidences.reduce((a,b)=>a+b,0) / s.confidences.length * 100
+    : 0;
+  document.getElementById('shannon-val').textContent  = (s.shannonH||0).toFixed(2);
+  document.getElementById('richness-val').textContent = `${s.species?.length||0} spp.`;
+  document.getElementById('conf-val').textContent     = cNorm.toFixed(0) + '%';
+  setTimeout(() => {
+    document.getElementById('shannon-bar').style.width  = hNorm + '%';
+    document.getElementById('richness-bar').style.width = rNorm + '%';
+    document.getElementById('conf-bar').style.width     = cNorm + '%';
+  }, 400);
+}
+
+function renderSamples(samples) {
+  const list = document.getElementById('mon-list');
+  if (!samples.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🔬</div>
+      <div class="empty-title">Belum ada data sampling</div>
+      <div class="empty-sub">Mulai deteksi pertamamu sekarang!</div></div>`;
+    return;
+  }
+  list.innerHTML = samples.map(s => `
+    <div class="mon rip" onclick="navigate('detect.html?id=${s.id}')">
+      <div class="mon-ico">
+        <app-icon name="droplet" class="ldi-acc" style="width:22px;height:22px"></app-icon>
+      </div>
+      <div style="flex:1">
+        <div class="mon-loc">${s.locationName||'Lokasi tidak diketahui'}</div>
+        <div class="mon-meta">${fmtDate(s.timestamp)} · ${s.species?.length||0} spesies · Skor: ${s.healthScore||0}</div>
+      </div>
+      <div class="mon-badge ${healthBadgeClass(s.healthLabel)}">${s.healthLabel||'—'}</div>
+    </div>`).join('');
+  bindRipples();
+  updateLordicons(getTheme());
+}
+
+function updateBadges(earnedIds) {
+  const ALL_BADGES = [
+    { id:'explorer', emoji:'🏞️', label:'Penjelajah Sungai' },
+    { id:'algae_expert', emoji:'🔬', label:'Ahli Mikroalga' },
+    { id:'guardian', emoji:'🌱', label:'Penjaga Lingkungan' },
+    { id:'analyst', emoji:'📊', label:'Data Analyst' },
+    { id:'cartographer', emoji:'🗺️', label:'Kartografer' }
+  ];
+  const row = document.getElementById('badge-row');
+  row.innerHTML = ALL_BADGES.map(b => `
+    <div class="badge-item">
+      <div class="badge-circle ${earnedIds.includes(b.id)?'earned':'locked'}">${b.emoji}</div>
+      <div class="badge-lbl">${b.label}</div>
+    </div>`).join('');
+}
+
+/* Service Worker registration */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(reg => {
+        reg.addEventListener('updatefound', () => {
+          const w = reg.installing;
+          w.addEventListener('statechange', () => {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) {
+              showToast('Pembaruan tersedia. Muat ulang untuk memperbarui.', 5000);
+            }
+          });
+        });
+      })
+      .catch(err => console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,13 +1,16 @@
 /* AlgaDeTech Service Worker — offline-first PWA */
 
-const CACHE_VER   = 'algadetech-v5';
-const STATIC_VER  = 'algadetech-static-v5';
-const DYNAMIC_VER = 'algadetech-dynamic-v5';
+const CACHE_VER   = 'algadetech-v6';
+const STATIC_VER  = 'algadetech-static-v6';
+const DYNAMIC_VER = 'algadetech-dynamic-v6';
 
-/* Core shell — cached on install; always served from cache */
+/* Core shell — cached on install; always served from cache
+   '/index.html' = company profile (landing publik)
+   '/home.html'  = beranda aplikasi (butuh login) */
 const SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/home.html',
   '/auth.html',
   '/onboarding.html',
   '/detect.html',
@@ -18,6 +21,7 @@ const SHELL_ASSETS = [
   '/styles/tokens.css',
   '/styles/components.css',
   '/js/app.js',
+  '/js/icons.js',
   '/js/firebase.js',
   '/js/auth.js',
   '/js/db.js',
@@ -27,7 +31,6 @@ const SHELL_ASSETS = [
 
 /* External CDN resources cached on first use */
 const CDN_ORIGINS = [
-  'cdn.lordicon.com',
   'unpkg.com',
   'cdnjs.cloudflare.com',
   'fonts.googleapis.com',
@@ -117,9 +120,13 @@ async function cacheFirst(request, cacheName) {
     }
     return response;
   } catch {
-    /* Offline fallback for navigation requests */
+    /* Offline fallback for navigation requests:
+       halaman aplikasi → beranda app, sisanya → company profile */
     if (request.mode === 'navigate') {
-      return caches.match('/index.html');
+      const isAppPage = /^\/(home|detect|map|literacy|article|profile|auth|onboarding)\.html$/
+        .test(new URL(request.url).pathname);
+      const fallback = await caches.match(isAppPage ? '/home.html' : '/index.html');
+      if (fallback) return fallback;
     }
     return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
   }
@@ -172,7 +179,7 @@ self.addEventListener('push', event => {
   const icon    = data.icon    ?? '/assets/icons/icon-192.png';
   const badge   = data.badge   ?? '/assets/icons/icon-72.png';
   const tag     = data.tag     ?? 'algadetech-notif';
-  const url     = data.url     ?? '/index.html';
+  const url     = data.url     ?? '/home.html';
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -194,7 +201,7 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   if (event.action === 'dismiss') return;
 
-  const url = event.notification.data?.url ?? '/index.html';
+  const url = event.notification.data?.url ?? '/home.html';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       const existing = list.find(c => c.url.includes(url) && 'focus' in c);
