@@ -159,6 +159,26 @@ function healthBadgeClass(label) {
   return map[label] || 'mb-warn';
 }
 
+/* ── Avatar ────────────────────────────────────────
+   Google login → tampilkan photoURL. Login email → huruf awal nama. */
+function renderAvatar(el, user) {
+  if (!el || !user) return;
+  const name    = (user.displayName || 'Pengguna').trim();
+  const initial = name.charAt(0).toUpperCase() || 'U';
+  if (user.photoURL) {
+    const img = document.createElement('img');
+    img.src = user.photoURL;
+    img.alt = name;
+    img.referrerPolicy = 'no-referrer';
+    img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover';
+    img.onerror = () => { el.textContent = initial; };
+    el.textContent = '';
+    el.appendChild(img);
+  } else {
+    el.textContent = initial;
+  }
+}
+
 /* ── Algie SVG (shared mascot) ─────────────────────
    Returns an SVG string. Call with size 'large'|'small'.
 ─────────────────────────────────────────────────── */

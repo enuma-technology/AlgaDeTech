@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>AlgaDeTech — Masuk</title>
+  <link rel="icon" href="assets/icons/icon-192.png"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
@@ -27,7 +28,8 @@
       padding:16px 0 0;
     }
     .auth-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 0 28px;width:100%}
-    .auth-logo{width:64px;height:64px;border-radius:20px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px var(--glow);animation:logoPulse 4s ease-in-out infinite}
+    .auth-logo{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px var(--glow);animation:logoPulse 4s ease-in-out infinite}
+    .auth-logo img{width:100%;height:100%;object-fit:contain}
     .auth-appname{font-size:28px;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
     .auth-tagline{font-size:13px;color:var(--muted);text-align:center;line-height:1.5}
 
@@ -67,11 +69,7 @@
 
   <div class="auth-hero">
     <div class="auth-logo">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
-        <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
-        <circle cx="12" cy="7" r="2"/>
-        <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
-      </svg>
+      <img src="assets/logo-icon.png" alt="AlgaDeTech"/>
     </div>
     <!-- Mini Algie -->
     <svg width="72" height="80" viewBox="0 0 100 110" fill="none" style="filter:drop-shadow(0 8px 20px rgba(0,0,0,.18));animation:float 3.2s ease-in-out infinite">

@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>AlgaDeTech — Profil</title>
+  <link rel="icon" href="assets/icons/icon-192.png"/>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
   <script src="js/icons.js"></script>
@@ -91,15 +92,15 @@
   <header class="header">
     <div class="logo">
       <div class="logo-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="2"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>
+        <img src="assets/logo-icon.png" alt="AlgaDeTech"/>
       </div>
       <div><div class="logo-text">Profil</div><div class="logo-sub">Penjaga Sungai</div></div>
     </div>
     <div class="hdr-right">
       <div class="theme-pill">
-        <button class="theme-btn" id="btn-ln" onclick="setTheme('light-neuro')">☀️</button>
-        <button class="theme-btn" id="btn-dn" onclick="setTheme('dark-neuro')">🌙</button>
-        <button class="theme-btn" id="btn-gl" onclick="setTheme('glass')">💎</button>
+        <button class="theme-btn" id="btn-ln" onclick="selectTheme('light-neuro')">☀️</button>
+        <button class="theme-btn" id="btn-dn" onclick="selectTheme('dark-neuro')">🌙</button>
+        <button class="theme-btn" id="btn-gl" onclick="selectTheme('glass')">💎</button>
       </div>
     </div>
   </header>
@@ -203,19 +204,19 @@
 
 <!-- Theme bottom sheet -->
 <div id="theme-sheet" style="position:fixed;inset:0;z-index:500;display:none" onclick="closeThemeSheet()">
-  <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--nav-bg);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;border-top:1px solid var(--border);padding:16px 20px 36px" onclick="e=>e.stopPropagation()">
+  <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--nav-bg);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;border-top:1px solid var(--border);padding:16px 20px 36px" onclick="event.stopPropagation()">
     <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px"></div>
     <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px">Pilih Tema</div>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <div class="setting-item rip" onclick="setTheme('light-neuro');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+      <div class="setting-item rip" onclick="selectTheme('light-neuro');closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
         <div class="setting-ico" style="background:rgba(51,153,102,.1);font-size:18px">☀️</div>
         <div><div class="setting-label">Light Neumorphism</div><div class="setting-sub">Lembut, terang, elegan</div></div>
       </div>
-      <div class="setting-item rip" onclick="setTheme('dark-neuro');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+      <div class="setting-item rip" onclick="selectTheme('dark-neuro');closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
         <div class="setting-ico" style="background:rgba(102,204,153,.1);font-size:18px">🌙</div>
         <div><div class="setting-label">Dark Neumorphism</div><div class="setting-sub">Gelap, soft, nyaman di malam hari</div></div>
       </div>
-      <div class="setting-item rip" onclick="setTheme('glass');updateThemeLabel();closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
+      <div class="setting-item rip" onclick="selectTheme('glass');closeThemeSheet()" style="background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border)">
         <div class="setting-ico" style="font-size:18px">💎</div>
         <div><div class="setting-label">Glassmorphism</div><div class="setting-sub">Futuristik, transparan, keren</div></div>
       </div>
@@ -275,15 +276,24 @@ const LEVEL_CONFIG = [
   { level:5, label:'Penjaga Sungai',     xpNeeded:2000 },
 ];
 
+let currentUid = null;
+
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     const user    = await AuthService.requireAuth();
     const profile = await DB.getUserProfile(user.uid);
     if (!profile) return;
+    currentUid = user.uid;
+
+    /* Tema tersimpan di Firestore adalah acuan lintas perangkat —
+       selaraskan begitu profil selesai dimuat. */
+    if (profile.settings?.theme && profile.settings.theme !== getTheme()) {
+      setTheme(profile.settings.theme);
+    }
 
     /* Header */
     const name = profile.displayName || user.displayName || 'Pengguna';
-    document.getElementById('p-avatar').textContent = name.charAt(0).toUpperCase();
+    renderAvatar(document.getElementById('p-avatar'), { displayName: name, photoURL: user.photoURL });
     document.getElementById('p-name').textContent   = name;
     document.getElementById('p-email').textContent  = user.email;
 
@@ -337,6 +347,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 function updateThemeLabel() {
   const m = {'light-neuro':'Light Neumorphism','dark-neuro':'Dark Neumorphism','glass':'Glassmorphism'};
   document.getElementById('theme-label').textContent = m[getTheme()] || 'Light Neumorphism';
+}
+
+function selectTheme(t) {
+  setTheme(t);
+  updateThemeLabel();
+  if (currentUid) {
+    DB.updateUserProfile(currentUid, { settings: { theme: t } })
+      .catch(err => console.warn('Gagal menyimpan tema ke database:', err));
+  }
 }
 
 function showThemeSheet()  { document.getElementById('theme-sheet').style.display = 'block'; bindRipples(); }

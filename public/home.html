@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#339966"/>
   <title>AlgaDeTech — Beranda</title>
+  <link rel="icon" href="assets/icons/icon-192.png"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/components.css"/>
@@ -26,11 +27,7 @@
   <header class="header">
     <a class="logo" href="index.html" title="Tentang AlgaDeTech" style="text-decoration:none">
       <div class="logo-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
-          <path d="M12 2a5 5 0 0 1 5 5c0 3-5 8-5 8S7 10 7 7a5 5 0 0 1 5-5z"/>
-          <circle cx="12" cy="7" r="2"/>
-          <path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>
-        </svg>
+        <img src="assets/logo-icon.png" alt="AlgaDeTech"/>
       </div>
       <div>
         <div class="logo-text">AlgaDeTech</div>
@@ -238,7 +235,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     /* Update avatar & name */
     const name = user.displayName || 'Pengguna';
     document.getElementById('hero-name').textContent = name.split(' ')[0] + ' 👋';
-    document.getElementById('hdr-avatar').textContent = name.charAt(0).toUpperCase();
+    renderAvatar(document.getElementById('hdr-avatar'), user);
 
     /* Load profile */
     const profile = await DB.getUserProfile(user.uid);
@@ -256,9 +253,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       updateHealthCard(latest);
       document.getElementById('stat-species').textContent = latest.species?.length || 0;
       document.getElementById('stat-score').textContent   = latest.healthScore || '—';
+    } else {
+      showEmptyHealthCard();
     }
-  } catch {}
+  } catch (err) {
+    console.warn('Gagal memuat data beranda:', err);
+    showEmptyHealthCard();
+  }
 });
+
+function showEmptyHealthCard() {
+  document.getElementById('health-loc').textContent   = 'Belum ada data';
+  document.getElementById('health-score').textContent = '—';
+  document.getElementById('health-label').textContent = 'Belum ada sampling';
+  document.getElementById('health-desc').textContent  = 'Mulai deteksi pertamamu untuk melihat kondisi sungai di sini.';
+  const tagEl = document.getElementById('health-tag');
+  tagEl.className = 'tag tag-info';
+  tagEl.textContent = 'ℹ️ Belum ada data';
+  document.getElementById('donut-arc').setAttribute('stroke-dasharray', '0 232.5');
+  ['shannon-val','richness-val','conf-val'].forEach(id => document.getElementById(id).textContent = '—');
+  ['shannon-bar','richness-bar','conf-bar'].forEach(id => document.getElementById(id).style.width = '0%');
+}
 
 function updateHealthCard(s) {
   document.getElementById('health-loc').textContent   = s.locationName || 'Tidak diketahui';
