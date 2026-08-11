@@ -119,6 +119,8 @@
     .ws-val{font-size:20px;font-weight:800;color:var(--accent);line-height:1}
     .ws-lbl{font-size:10px;color:var(--muted);margin-top:5px;font-weight:600}
     .water-cast{font-size:12px;color:var(--text);margin-top:12px;padding:9px 12px;background:var(--bg);border-radius:var(--r-sm);text-align:center;box-shadow:var(--shadow-in)}
+    .water-warn{font-size:12px;line-height:1.5;color:#8a5a00;margin-top:8px;padding:9px 12px;background:rgba(255,193,7,.14);border:1px solid rgba(255,193,7,.42);border-radius:var(--r-sm)}
+    [data-theme="dark-neuro"] .water-warn,[data-theme="glass"] .water-warn{color:#ffd97a}
     .species-note{font-size:12px;color:var(--muted);line-height:1.55;padding:12px 14px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-md);margin-bottom:10px}
     .sp-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
 
@@ -324,6 +326,8 @@
           <div class="water-stat"><div class="ws-val" id="water-bloom">—</div><div class="ws-lbl">Risiko Alga</div></div>
         </div>
         <div class="water-cast" id="water-cast">—</div>
+        <!-- Peringatan mutu foto: muncul hanya bila foto tidak layak dianalisis -->
+        <div class="water-warn" id="water-warn" style="display:none"></div>
       </div>
 
       <!-- Species grid -->
@@ -843,6 +847,16 @@ function renderResults(r) {
     document.getElementById('water-turb').textContent    = r.water.turbidity;
     document.getElementById('water-bloom').textContent   = Math.round(r.water.bloomRisk * 100) + '%';
     document.getElementById('water-cast').textContent    = '💧 Warna dominan: ' + r.water.colorCast;
+
+    /* Foto yang tidak layak dianalisis (terlalu gelap/silau/kosong/buram)
+       tidak boleh ditampilkan seolah-olah hasilnya pasti. */
+    const warn = document.getElementById('water-warn');
+    if (r.water.quality && r.water.quality !== 'baik') {
+      warn.style.display = 'block';
+      warn.textContent   = '⚠️ ' + (r.water.qualityNote || 'Mutu foto rendah — hasil analisis kurang dapat diandalkan.');
+    } else {
+      warn.style.display = 'none';
+    }
   }
 
   /* Species grid + descriptions */
@@ -922,6 +936,10 @@ function _mockResult(loc) {
   };
 }
 function _healthDesc(r) {
+  /* Mutu foto rendah → jangan sajikan angka seolah-olah pasti */
+  if (r.water?.quality && r.water.quality !== 'baik') {
+    return r.water.qualityNote + ' Skor di atas belum dapat dijadikan acuan.';
+  }
   if (!r.species?.length && r.water) {
     return `Air ${r.water.turbidity.toLowerCase()} · kejernihan ${r.water.clarityScore}%. ` +
       (r.water.bloomRisk > 0.45 ? 'Ada indikasi alga hijau. 🟢' : 'Warna air ' + r.water.colorCast.toLowerCase() + '.');
@@ -935,6 +953,8 @@ function _healthDesc(r) {
   return m[r.healthLabel] || '—';
 }
 function _algieComment(r) {
+  if (r.water?.quality === 'kosong') return `Bidang pandangnya masih kosong nih — aku belum melihat partikel apa pun. Coba geser preparat atau atur ulang fokus foldscope-nya ya! 🔬`;
+  if (r.water?.quality && r.water.quality !== 'baik') return `Fotonya belum bisa kubaca dengan yakin. ${r.water.qualityNote} Ambil ulang fotonya, nanti kuanalisis lagi! 📸`;
   if (r.eutrophicFlag) return `Hati-hati! Dominasi ${_clean(r.dominantGenus)} mengindikasikan eutrofikasi. Cek fosfat & nitrogen di lokasi ini! ⚠️`;
   if (!r.species?.length && r.water) {
     if (r.water.bloomRisk > 0.5)  return `Air tampak kehijauan — kemungkinan mekar alga (bloom). Ambil sampel mikroskop untuk memastikan spesiesnya! 🟢`;

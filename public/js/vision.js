@@ -17,87 +17,279 @@ const Vision = (() => {
   let   _modelTried = false;
 
   /* ══════════════════════════════════════════════════════════════
-     1. ANALISIS AIR (kekeruhan, warna, partikel) — REAL CV
+     1. ANALISIS AIR — kekeruhan, materi tersuspensi, warna
+
+     Kekeruhan diukur dari CAKUPAN MATERI TERSUSPENSI, bukan dari
+     ketajaman gambar.
+
+     Versi sebelumnya memakai kepadatan tepi + kontras sebagai ukuran
+     kejernihan (`clarity = 0.6*edge + 0.4*contrast`). Pada foto foldscope
+     justru partikel dan sel alga itulah yang menghasilkan tepi dan
+     kontras, sehingga air yang penuh partikel terbaca "Jernih" — hasilnya
+     terbalik. Sekarang setiap piksel dibandingkan dengan LATAR LOKAL-nya:
+     piksel yang lebih gelap atau berbeda warna dari sekitarnya dihitung
+     sebagai materi tersuspensi. Ukuran ini tahan terhadap perbedaan
+     pencahayaan dan tidak bergantung pada tajam-tidaknya foto.
   ══════════════════════════════════════════════════════════════ */
+
+  const ANALYSIS_SIZE = 224;
+
+  /* Ambang kalibrasi dikumpulkan di satu tempat supaya bisa disetel ulang
+     memakai foto lapangan tanpa menyentuh logikanya. */
+  const CAL = {
+    darkOnset:   0.055, darkFull:   0.170,  // deviasi gelap thd latar lokal
+    chromaOnset: 10,    chromaFull: 34,     // deviasi warna thd latar lokal
+    coverOnset:  0.035, coverFull:  0.30,   // cakupan materi → kekeruhan
+    granFull:    0.16,                      // perimeter/luas: butiran halus
+    fieldDim:    0.45,  fieldLit:   0.72,   // kecerahan latar → ciri foldscope
+    brownOnset:  0.18,  brownFull:  0.55,   // kabut sedimen (relatif thd luma)
+    greenOnset:  0.06,  greenFull:  0.30,   // kabut alga    (relatif thd luma)
+    litLo:       0.75,  litHi:      0.93,   // bidang seterang ini ≠ air bersedimen
+    flatEdge:    7,                         // di bawah ini = bidang tanpa detail
+    hazeBright:  0.80,  hazeDark:   0.30,
+    tooBright:   0.96,  tooDark:    0.14,
+  };
+
+  const _ramp = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
+  /* "Salah satu cukup, beberapa menguatkan" — OR probabilistik */
+  const _or = (...xs) => 1 - xs.reduce((acc, x) => acc * (1 - clamp(x, 0, 1)), 1);
+
   function analyzeWater(imgSource) {
-    const S = 200;                          // downscale untuk analisis cepat
+    const S  = ANALYSIS_SIZE;
     const cv = document.createElement('canvas');
     cv.width = S; cv.height = S;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(imgSource, 0, 0, S, S);
-    const { data } = ctx.getImageData(0, 0, S, S);
+    return _analyzePixels(ctx.getImageData(0, 0, S, S).data, S);
+  }
 
-    let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0;
-    const n = S * S;
-
-    /* Luminance array untuk analisis tepi */
+  /* Inti analisis, terpisah dari canvas supaya bisa diuji langsung. */
+  function _analyzePixels(data, S) {
+    const n   = S * S;
     const lum = new Float32Array(n);
-    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    const cr  = new Float32Array(n);          // R − luma
+    const cb  = new Float32Array(n);          // B − luma
+
+    let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0, greenPx = 0;
+
+    for (let i = 0, p = 0; p < n; i += 4, p++) {
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const l = 0.299 * r + 0.587 * g + 0.114 * b;
-      lum[p] = l;
-      sumR += r; sumG += g; sumB += b;
-      sumL += l; sumL2 += l * l;
+      lum[p] = l; cr[p] = r - l; cb[p] = b - l;
+      sumR += r; sumG += g; sumB += b; sumL += l; sumL2 += l * l;
+      /* Piksel hijau = G unggul atas R maupun B (ciri klorofil) */
+      greenPx += _ramp(g - Math.max(r, b), 6, 34);
     }
 
     const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
     const meanL = sumL / n;
-    const varL  = Math.max(0, sumL2 / n - meanL * meanL);
-    const stdL  = Math.sqrt(varL);          // kontras global
+    const stdL  = Math.sqrt(Math.max(0, sumL2 / n - meanL * meanL));
+    const brightness = meanL / 255;
 
-    /* Edge density (Sobel sederhana) — air keruh = tepi lemah */
+    /* ── Tepi (Sobel ringkas) ──────────────────────────────────
+       Dipakai HANYA untuk mengenali bidang tanpa detail (kabut/susu),
+       bukan lagi sebagai ukuran kejernihan. */
     let edgeSum = 0;
     for (let y = 1; y < S - 1; y++) {
       for (let x = 1; x < S - 1; x++) {
-        const idx = y * S + x;
-        const gx = lum[idx - 1]     - lum[idx + 1];
-        const gy = lum[idx - S]     - lum[idx + S];
+        const i  = y * S + x;
+        const gx = lum[i - 1] - lum[i + 1];
+        const gy = lum[i - S] - lum[i + S];
         edgeSum += Math.sqrt(gx * gx + gy * gy);
       }
     }
-    const edgeDensity = edgeSum / ((S - 2) * (S - 2));   // 0..~100
+    const edgeDensity = edgeSum / ((S - 2) * (S - 2));
 
-    /* ── Metrik turunan ─────────────────────────────────────── */
-    const total     = meanR + meanG + meanB + 1e-6;
-    const greenRatio = meanG / total;                    // 0..1
-    const brownness  = (meanR + meanG) / 2 - meanB;      // sedimen coklat: R,G tinggi B rendah
-    const brightness = meanL / 255;                      // 0..1
+    /* ── Latar lokal ───────────────────────────────────────────
+       Jendela sedikit lebih besar dari ukuran sel/partikel: apa pun
+       yang lebih besar dari jendela dianggap latar (dasar sungai,
+       hamparan air), sedangkan objek kecil menonjol sebagai materi
+       tersuspensi. Ini yang membuat ukuran tahan gradien cahaya. */
+    const R    = Math.max(4, Math.round(S / 16));
+    const bgL  = _boxMean(lum, S, R);
+    const bgCr = _boxMean(cr,  S, R);
+    const bgCb = _boxMean(cb,  S, R);
 
-    /* Kekeruhan (turbidity index 0..100):
-       air keruh cenderung: tepi lemah + kontras rendah + kecerahan tinggi merata */
-    const edgeScore     = clamp(edgeDensity / 18, 0, 1);      // makin tinggi = makin jernih
-    const contrastScore = clamp(stdL / 60, 0, 1);            // makin tinggi = makin jernih
-    const clarity01     = clamp(0.6 * edgeScore + 0.4 * contrastScore, 0, 1);
-    const turbidityIndex = Math.round((1 - clarity01) * 100);
+    /* Kecerahan bidang diukur dari persentil 92, BUKAN rata-rata.
+       Foto foldscope selalu gelap di tepi (vignette); rata-rata ikut
+       turun dan dulu membuat foto bersih dinilai berkabut. Persentil 92
+       mewakili terang lampu yang sebenarnya dan tidak terpengaruh
+       vignette. */
+    const refL = Math.max(_percentile(lum, 0.92), 12);
+    const fieldBrightness = refL / 255;
 
-    /* Risiko blooming alga: dominan hijau + cukup terang */
-    const bloomRisk = clamp((greenRatio - 0.34) * 6, 0, 1);  // 0.34≈netral
+    const mask = new Uint8Array(n);
+    let cover = 0;
 
-    /* Skor kejernihan air 0..100 */
-    const clarityScore = Math.round(clarity01 * 100);
+    for (let p = 0; p < n; p++) {
+      const ref    = Math.max(bgL[p], 12);
+      const dark   = (ref - lum[p]) / ref;                       // relatif
+      const chroma = Math.hypot(cr[p] - bgCr[p], cb[p] - bgCb[p]);
+      const score  = Math.max(_ramp(dark,   CAL.darkOnset,   CAL.darkFull),
+                              _ramp(chroma, CAL.chromaOnset, CAL.chromaFull));
+      cover += score;
+      if (score > 0.5) mask[p] = 1;
+    }
+    cover /= n;
 
-    /* Klasifikasi kekeruhan */
+    /* ── Butiran (granularity) ─────────────────────────────────
+       Kekeruhan sejati = BANYAK penghambur cahaya kecil. Satu bidang
+       gelap yang luas (mis. bayangan atau dasar sungai) punya keliling
+       kecil dibanding luasnya; kerumunan partikel halus punya keliling
+       besar. Rasio keliling/luas memisahkan keduanya. */
+    let area = 0, perim = 0;
+    for (let y = 1; y < S - 1; y++) {
+      for (let x = 1; x < S - 1; x++) {
+        const i = y * S + x;
+        if (!mask[i]) continue;
+        area++;
+        if (!mask[i - 1] || !mask[i + 1] || !mask[i - S] || !mask[i + S]) perim++;
+      }
+    }
+    const gran = area > 0 ? _ramp(perim / area, 0.02, CAL.granFull) : 0;
+
+    /* ── Latar bidang ──────────────────────────────────────────
+       Pada foldscope (cahaya tembus) latar di antara partikel selalu
+       TERANG dan rata — itulah lampu yang menembus preparat. Pada foto
+       pemandangan biasa, "latar" justru bernada tengah. Semakin jauh
+       dari ciri foldscope, semakin kecil bobot hitungan partikel, supaya
+       batu di dasar sungai tidak dikira materi tersuspensi. */
+    let bgSum = 0, bgN = 0;
+    for (let p = 0; p < n; p++) if (!mask[p]) { bgSum += lum[p]; bgN++; }
+    const fieldBright = bgN ? bgSum / bgN / 255 : brightness;
+    const fieldGate   = 0.35 + 0.65 * _ramp(fieldBright, CAL.fieldDim, CAL.fieldLit);
+
+    /* Bidang gelap yang luas hanya dihitung sebagian */
+    const effCover = cover * (0.35 + 0.65 * gran) * fieldGate;
+
+    /* ── Sinyal warna ──────────────────────────────────────────
+       Selisih kanal dinormalkan terhadap luma. Selisih absolut ikut
+       membesar begitu foto makin terang, sehingga foldscope bersih
+       berlampu hangat dulu terbaca "kecoklatan (sedimen)". */
+    const totalRGB    = meanR + meanG + meanB + 1e-6;
+    const greenRatio  = meanG / totalRGB;
+    const brownness   = ((meanR + meanG) / 2 - meanB) / Math.max(meanL, 1);
+    const greenExcess = (meanG - (meanR + meanB) / 2) / Math.max(meanL, 1);
+    const greenCover  = greenPx / n;
+
+    /* Bidang yang sangat terang tidak mungkin air bersedimen — itu
+       cuma rona lampu. Jalur sedimen diredam sesuai terang bidang. */
+    const litGate = 1 - _ramp(fieldBrightness, CAL.litLo, CAL.litHi);
+
+    /* ── Tiga jalur menuju "keruh" ─────────────────────────────
+       1. materi tersuspensi   → foto foldscope / mikroskop
+       2. kabut warna          → sedimen coklat / air hijau pekat
+       3. bidang rata & redup  → air susu/berkabut tanpa detail      */
+    const tParticle = _ramp(effCover, CAL.coverOnset, CAL.coverFull);
+    const tColor    = _or(_ramp(brownness,   CAL.brownOnset, CAL.brownFull) * litGate,
+                          _ramp(greenExcess, CAL.greenOnset, CAL.greenFull));
+    const flatness  = 1 - _ramp(edgeDensity, 1.5, CAL.flatEdge);
+    const tHaze     = flatness *
+                      _ramp(CAL.hazeBright - fieldBrightness, 0, CAL.hazeBright - CAL.hazeDark);
+
+    const turbidity01    = clamp(_or(tParticle, tColor * 0.9, tHaze * 0.85), 0, 1);
+    const turbidityIndex = Math.round(turbidity01 * 100);
+    const clarityScore   = 100 - turbidityIndex;
+
     let turbidity;
     if      (turbidityIndex < 25) turbidity = 'Jernih';
     else if (turbidityIndex < 50) turbidity = 'Keruh Ringan';
     else if (turbidityIndex < 75) turbidity = 'Keruh';
     else                          turbidity = 'Sangat Keruh';
 
-    /* Dugaan warna dominan air */
+    /* ── Risiko bloom ──────────────────────────────────────────
+       Bukan sekadar rasio hijau rata-rata (mudah tertipu white-balance),
+       melainkan seberapa luas bidang benar-benar didominasi klorofil. */
+    const bloomRisk = clamp(_or(_ramp(greenCover,  0.12, 0.55),
+                                _ramp(greenExcess, 8,    45) * 0.8), 0, 1);
+
+    /* ── Mutu foto ─────────────────────────────────────────────
+       Foto terlalu gelap/terang atau bidang kosong tidak boleh
+       dilaporkan seolah-olah hasilnya pasti. */
+    let quality = 'baik', qualityNote = null;
+    if (fieldBrightness > CAL.tooBright && effCover < 0.02) {
+      quality = 'kosong';
+      qualityNote = 'Bidang pandang nyaris kosong — belum ada materi yang terlihat.';
+    } else if (fieldBrightness > CAL.tooBright) {
+      quality = 'silau';
+      qualityNote = 'Foto terlalu terang (over-exposed). Kurangi cahaya lalu ulangi.';
+    } else if (fieldBrightness < CAL.tooDark) {
+      quality = 'gelap';
+      qualityNote = 'Foto terlalu gelap untuk dianalisis. Tambah pencahayaan lalu ulangi.';
+    } else if (stdL < 3 && flatness > 0.9) {
+      quality = 'kabur';
+      qualityNote = 'Foto nyaris tanpa detail — pastikan fokus foldscope sudah tepat.';
+    }
+    const confidence = quality === 'baik' ? 1
+                     : quality === 'kosong' ? 0.5 : 0.35;
+
+    /* ── Warna dominan ─────────────────────────────────────── */
     let colorCast = 'Netral';
-    if (bloomRisk > 0.45)                 colorCast = 'Kehijauan (indikasi alga)';
-    else if (brownness > 22)              colorCast = 'Kecoklatan (sedimen)';
-    else if (brightness < 0.28)           colorCast = 'Gelap/pekat';
+    if      (bloomRisk > 0.45)                     colorCast = 'Kehijauan (indikasi alga)';
+    else if (brownness > CAL.brownOnset && litGate > 0.4) colorCast = 'Kecoklatan (sedimen)';
+    else if (fieldBrightness < 0.28)               colorCast = 'Gelap/pekat';
 
     return {
       clarityScore, turbidityIndex, turbidity,
       greenRatio: +greenRatio.toFixed(3),
       bloomRisk:  +bloomRisk.toFixed(3),
       brightness: +brightness.toFixed(3),
-      brownness:  Math.round(brownness),
+      brownness:  +brownness.toFixed(3),
       colorCast,
       meanRGB: [Math.round(meanR), Math.round(meanG), Math.round(meanB)],
+
+      /* Metrik baru — berguna untuk menelusuri & mengkalibrasi ulang */
+      particleLoad: +effCover.toFixed(3),   // cakupan materi tersuspensi 0..1
+      granularity:  +gran.toFixed(3),       // 1 = butiran halus, 0 = bidang luas
+      quality, qualityNote, confidence,
+
+      /* Kontribusi tiap jalur — dipakai saat menyetel ulang ambang CAL */
+      signals: {
+        particle:  +tParticle.toFixed(3),
+        color:     +tColor.toFixed(3),
+        haze:      +tHaze.toFixed(3),
+        field:     +fieldBrightness.toFixed(3),
+        fieldGate: +fieldGate.toFixed(3),
+        edge:      +edgeDensity.toFixed(2),
+      },
     };
+  }
+
+  /* Rata-rata kotak lewat citra integral — O(n), radius bebas. */
+  function _boxMean(src, S, r) {
+    const W  = S + 1;
+    const ii = new Float64Array(W * W);
+    for (let y = 0; y < S; y++) {
+      let row = 0;
+      for (let x = 0; x < S; x++) {
+        row += src[y * S + x];
+        ii[(y + 1) * W + (x + 1)] = ii[y * W + (x + 1)] + row;
+      }
+    }
+    const out = new Float32Array(S * S);
+    for (let y = 0; y < S; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(S - 1, y + r);
+      for (let x = 0; x < S; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(S - 1, x + r);
+        const sum = ii[(y1 + 1) * W + (x1 + 1)] - ii[y0 * W + (x1 + 1)]
+                  - ii[(y1 + 1) * W + x0]       + ii[y0 * W + x0];
+        out[y * S + x] = sum / ((y1 - y0 + 1) * (x1 - x0 + 1));
+      }
+    }
+    return out;
+  }
+
+  /* Persentil lewat histogram 256 bin (nilai 0..255). */
+  function _percentile(arr, q) {
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < arr.length; i++) hist[clamp(Math.round(arr[i]), 0, 255)]++;
+    const target = q * arr.length;
+    let acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= target) return v;
+    }
+    return 255;
   }
 
   /* ══════════════════════════════════════════════════════════════

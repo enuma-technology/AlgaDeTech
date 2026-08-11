@@ -1,8 +1,11 @@
 /* AlgaDeTech Service Worker — offline-first PWA */
 
-const CACHE_VER   = 'algadetech-v6';
-const STATIC_VER  = 'algadetech-static-v6';
-const DYNAMIC_VER = 'algadetech-dynamic-v6';
+/* Naikkan ketiga versi ini setiap kali berkas di SHELL_ASSETS berubah.
+   Strategi cache-first menyajikan berkas lama sampai nama cache berganti;
+   v7 = kalibrasi ulang analisis kekeruhan pada js/vision.js. */
+const CACHE_VER   = 'algadetech-v7';
+const STATIC_VER  = 'algadetech-static-v7';
+const DYNAMIC_VER = 'algadetech-dynamic-v7';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

@@ -146,6 +146,10 @@ const DB = (() => {
       colorCast:      _str(water.colorCast, 40, 'Tidak terbaca'),
       greenRatio:     _clamp(_round(water.greenRatio, 3), 0, 1),
       brightness:     _clamp(_round(water.brightness, 3), 0, 1),
+      /* Diagnostik analisis — disimpan agar ambang di vision.js bisa
+         dikalibrasi ulang memakai sampel lapangan yang sudah terkumpul. */
+      particleLoad:   _clamp(_round(water.particleLoad, 3), 0, 1),
+      quality:        _str(water.quality, 20, 'baik'),
     };
   }
 
