@@ -34,23 +34,47 @@ LABEL   = os.path.join(DIR, 'label.csv')
 S = int(subprocess.check_output(['node', RUNNER, '--ukuran']).decode())
 
 
-def analisis(rgba: bytes) -> dict:
+def analisis(rgba: bytes, mode: str = 'mikroskop') -> dict:
     """Serahkan piksel mentah ke vision.js, kembalikan hasilnya."""
-    out = subprocess.run(['node', RUNNER, str(S)], input=rgba,
+    out = subprocess.run(['node', RUNNER, str(S), mode], input=rgba,
                          stdout=subprocess.PIPE, check=True).stdout
     return json.loads(out)
 
 
-def dari_berkas(path: str) -> dict:
+def dari_berkas(path: str, mode: str = 'mikroskop') -> dict:
     """Tiru analyzeWater(): gambar direntang ke bujur sangkar S x S."""
     im = Image.open(path).convert('RGBA').resize((S, S), Image.BILINEAR)
-    return analisis(im.tobytes())
+    return analisis(im.tobytes(), mode)
 
 
-def dari_array(a: np.ndarray) -> dict:
+def dari_array(a: np.ndarray, mode: str = 'mikroskop') -> dict:
     rgba = np.dstack([a.astype(np.uint8),
                       np.full(a.shape[:2], 255, np.uint8)])
-    return analisis(rgba.tobytes())
+    return analisis(rgba.tobytes(), mode)
+
+
+def _wadah(alpha, dasar_rgb, rng, hijau=0):
+    """Air di dalam wadah, difoto dari atas (cahaya PANTUL).
+
+    `alpha` = seberapa banyak cahaya dihamburkan balik sebelum mencapai
+    dasar: 0 = tembus pandang, 1 = benar-benar buram.
+    """
+    Y, X = np.mgrid[0:S, 0:S]
+    pusat = (((X - S / 2) / (S * 0.36)) ** 2 +
+             ((Y - S / 2) / (S * 0.36)) ** 2) <= 1
+    d = np.zeros((S, S, 3))
+    d[..., 0], d[..., 1], d[..., 2] = dasar_rgb
+    d += rng.normal(0, 10, d.shape)                    # tekstur dasar wadah
+    a = np.clip(d * (1 - alpha) + np.full((S, S, 3), 135.0) * alpha, 0, 255)
+    a[~pusat] = np.clip(np.array(dasar_rgb) * 1.15 +
+                        rng.normal(0, 8, ((~pusat).sum(), 3)), 0, 255)
+    if hijau:                                          # lemna di permukaan
+        for _ in range(hijau):
+            cy, cx = rng.uniform(0, S), rng.uniform(0, S)
+            r = S / 55
+            m = ((X - cx) ** 2 + (Y - cy) ** 2 <= r * r) & pusat
+            a[m] = (205, 195, 95)
+    return a
 
 
 # ── Adegan sintetis ────────────────────────────────────────────────
@@ -155,19 +179,41 @@ def adegan():
     a[..., 0] *= 1.10; a[..., 1] *= 0.72; a[..., 2] *= 0.35
     out.append(('sedimen_coklat', np.clip(a, 0, 255), None, 'Kecoklatan'))
 
+    # -- Foto air langsung (cahaya PANTUL) ----------------------------
+    # Fisikanya terbalik dari mikroskop: di sini banyak detail berarti
+    # JERNIH, karena dasar wadah masih terlihat menembus air.
+    BIRU, PUTIH = (40, 110, 200), (225, 225, 225)
+    out.append(('makro_jernih_biru',  _wadah(0.05, BIRU,  rng), (0, 25),  None))
+    out.append(('makro_sedang_biru',  _wadah(0.45, BIRU,  rng), (25, 75), None))
+    out.append(('makro_keruh_biru',   _wadah(0.85, BIRU,  rng), (75, 100), None))
+    # Wadah PUTIH: warna tidak membawa informasi apa pun, sehingga rasio
+    # saturasi sendirian menuduh air jernih sebagai keruh. Terlihatnya
+    # tekstur dasar yang menyelamatkannya.
+    out.append(('makro_jernih_putih', _wadah(0.05, PUTIH, rng), (0, 25),  None))
+    out.append(('makro_keruh_putih',  _wadah(0.85, PUTIH, rng), (75, 100), None))
+    # Lemna mengapung: hijau KEKUNINGAN (R > G), ditolak uji klorofil mikroskop
+    # unsur ke-5 (opsional) = algaeSeen yang diharapkan
+    out.append(('makro_alga_permukaan', _wadah(0.30, BIRU, rng, hijau=90),
+                None, None, True))
+    out.append(('makro_tanpa_alga', _wadah(0.30, BIRU, rng), None, None, False))
+
     # -- Mutu foto buruk ---------------------------------------------
     out.append(('terlalu_gelap', _derau(base(20), 2, rng), None, None))
     out.append(('silau',         _derau(base(252), 1, rng), None, None))
     return out
 
 
-def cetak(nama, r, harapan=None, label=None, warna=None):
+def cetak(nama, r, harapan=None, label=None, warna=None, alga=None):
     s = r['signals']
     fov = 'ya ' if s.get('fov') else 'tdk'
     baris = (f"  {nama:<32} {r['turbidityIndex']:>3}  {r['turbidity']:<13}"
              f" muatan={r['particleLoad']:.3f} btr={r['granularity']:.2f}"
              f" fov={fov} {s.get('fovFrac', 1):.2f}"
-             f" bloom={r['bloomRisk']:.2f} {r['colorCast'][:11]:<11}")
+             f" bloom={r['bloomRisk']:.2f} {r['colorCast'][:11]:<11}"
+             f" {r.get('mode','?')[:5]}"
+             + (f" alga={'ya ' if r.get('algaeSeen') else 'tdk'}"
+                f"({r.get('algaeCover', 0)*100:.1f}%)"
+                if r.get('mode') == 'makro' else ''))
     lulus, status = True, ''
     if harapan:
         lo, hi = harapan
@@ -180,6 +226,12 @@ def cetak(nama, r, harapan=None, label=None, warna=None):
             status += '  warna OK'
         else:
             lulus = False; status += f"  GAGAL warna (harap {warna})"
+    if alga is not None:
+        if bool(r.get('algaeSeen')) == alga:
+            status += '  alga OK'
+        else:
+            lulus = False
+            status += f"  GAGAL alga (harap {alga})"
     if label:
         status += f'  [label: {label}]'
     print(baris + status)
@@ -189,8 +241,11 @@ def cetak(nama, r, harapan=None, label=None, warna=None):
 def uji_sintetis():
     print(f"\n── Adegan sintetis (S={S}) ──────────────────────────────")
     gagal = 0
-    for nama, a, harapan, warna in adegan():
-        if not cetak(nama, dari_array(a), harapan, None, warna):
+    for item in adegan():
+        nama, a, harapan, warna = item[:4]
+        alga = item[4] if len(item) > 4 else None
+        mode = 'makro' if nama.startswith('makro_') else 'mikroskop'
+        if not cetak(nama, dari_array(a, mode), harapan, None, warna, alga):
             gagal += 1
     print(f"\n  {'SEMUA LULUS' if not gagal else str(gagal) + ' GAGAL'}")
     return gagal
@@ -211,7 +266,10 @@ def uji_foto():
         return 0
     print(f"\n── Foto nyata (S={S}) ───────────────────────────────────")
     for f in berkas:
-        cetak(f, dari_berkas(os.path.join(FOTO, f)), None, label.get(f))
+        # Foto air langsung dikenali dari awalan namanya; sisanya mikroskop.
+        mode = 'makro' if f.startswith('fotoair') else 'mikroskop'
+        cetak(f"{f} [{mode}]", dari_berkas(os.path.join(FOTO, f), mode),
+              None, label.get(f))
     if not label:
         print("\n  Belum ada label.csv — angka di atas belum bisa dinilai"
               "\n  benar atau salah. Isi label.csv (berkas,kondisi) dengan"

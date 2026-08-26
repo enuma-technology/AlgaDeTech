@@ -151,6 +151,12 @@ const DB = (() => {
       particleLoad:   _clamp(_round(water.particleLoad, 3), 0, 1),
       granularity:    _clamp(_round(water.granularity, 3), 0, 1),
       quality:        _str(water.quality, 20, 'baik'),
+      /* Jalur analisis yang dipakai: 'mikroskop' (cahaya tembus) atau
+         'makro' (foto air langsung). Keduanya memakai fisika berbeda,
+         jadi angkanya TIDAK boleh dibandingkan lintas mode. */
+      mode:           _str(water.mode, 12, 'mikroskop'),
+      algaeSeen:      water.algaeSeen === true,
+      algaeCover:     _clamp(_round(water.algaeCover, 4), 0, 1),
       /* Bidang pandang okuler terdeteksi? Membedakan foto mikroskop dari
          foto air biasa — keduanya perlu ambang yang berbeda. */
       fovDetected:    water.signals?.fov === true,

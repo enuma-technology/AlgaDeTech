@@ -32,6 +32,13 @@
     .upload-sub{font-size:12px;color:var(--muted);line-height:1.55}
     .upload-sub span{color:var(--accent);font-weight:600}
     #file-input{display:none}
+    .mode-pick{display:flex;gap:8px;margin-bottom:8px}
+    .mode-btn{flex:1;padding:10px 8px;font-size:12.5px;font-weight:600;cursor:pointer;
+      border:1px solid var(--border);border-radius:var(--r-sm);background:transparent;
+      color:var(--muted);transition:all .15s;line-height:1.35}
+    .mode-btn.active{border-color:var(--accent);color:var(--accent);
+      background:color-mix(in srgb,var(--accent) 10%,transparent)}
+    .mode-note{font-size:11.5px;line-height:1.5;color:var(--muted);margin-bottom:12px}
     .or-row{display:flex;align-items:center;gap:10px;margin:4px 0}
     .or-row::before,.or-row::after{content:'';flex:1;height:1px;background:var(--border)}
     .or-row span{font-size:12px;color:var(--muted)}
@@ -239,6 +246,27 @@
       <div class="sec-lbl">
         <app-icon name="scan" class="ldi-acc" style="width:16px;height:16px"></app-icon>
         Langkah 1 · Upload Foto Sampel
+      </div>
+
+      <!-- Jenis foto menentukan fisika yang dipakai menganalisis: cahaya
+           tembus (mikroskop) vs cahaya pantul (foto air langsung). Pada
+           foto mikroskop banyak detail berarti KOTOR; pada foto air
+           langsung justru berarti JERNIH karena dasarnya masih terlihat.
+           Dipilih pengguna, bukan ditebak: pembedaan otomatis sudah diuji
+           lewat saturasi, ragam skala kasar, dan keseragaman bidang —
+           tidak ada yang memisahkan dengan andal. -->
+      <div class="mode-pick" role="radiogroup" aria-label="Jenis foto">
+        <button type="button" class="mode-btn active" id="mode-mikroskop"
+                role="radio" aria-checked="true" onclick="setPhotoMode('mikroskop')">
+          🔬 Foto Foldscope/Mikroskop
+        </button>
+        <button type="button" class="mode-btn" id="mode-makro"
+                role="radio" aria-checked="false" onclick="setPhotoMode('makro')">
+          💧 Foto Air Langsung
+        </button>
+      </div>
+      <div class="mode-note" id="mode-note">
+        Foto lewat okuler foldscope — kejernihan air <b>dan</b> spesies alga dianalisis.
       </div>
 
       <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
@@ -777,6 +805,29 @@ function getLocation() {
    Jalur utama: analisis di browser (Vision.buildResult) — analisis kekeruhan
    air selalu jalan; deteksi spesies aktif otomatis bila model ONNX tersedia.
    Tidak butuh server/Blaze. */
+/* Jenis foto — menentukan jalur analisis di Vision.analyzeWater() */
+let photoMode = 'mikroskop';
+
+function setPhotoMode(mode) {
+  photoMode = mode;
+  const mikro = document.getElementById('mode-mikroskop');
+  const makro = document.getElementById('mode-makro');
+  const aktif = mode === 'makro' ? makro : mikro;
+  const pasif = mode === 'makro' ? mikro : makro;
+  aktif.classList.add('active');    aktif.setAttribute('aria-checked', 'true');
+  pasif.classList.remove('active'); pasif.setAttribute('aria-checked', 'false');
+
+  document.getElementById('mode-note').innerHTML = mode === 'makro'
+    ? 'Foto air langsung di ember/sungai — hanya <b>tingkat kejernihan</b> yang dianalisis, ' +
+      'plus alga bila terlihat. Spesies butuh mikroskop. Hasilnya perkiraan: ' +
+      'kedalaman air, warna wadah, dan cahaya ikut berpengaruh.'
+    : 'Foto lewat okuler foldscope — kejernihan air <b>dan</b> spesies alga dianalisis.';
+
+  /* Panduan bidik lingkaran hanya relevan untuk bidang pandang okuler */
+  const guide = document.querySelector('.cam-guide');
+  if (guide) guide.style.display = mode === 'makro' ? 'none' : '';
+}
+
 async function startDetection() {
   if (!selectedFile) { showToast('Pilih foto terlebih dahulu.'); return; }
   const loc = document.getElementById('loc-input').value.trim() || 'Lokasi Tidak Diketahui';
@@ -792,7 +843,7 @@ async function startDetection() {
       catch { window._speciesDB = []; }
     }
 
-    detectionResult = await Vision.buildResult(bitmap, loc, userCoords, window._speciesDB);
+    detectionResult = await Vision.buildResult(bitmap, loc, userCoords, window._speciesDB, photoMode);
     bitmap.close?.();
   } catch (err) {
     console.warn('Analisis gagal, pakai fallback:', err.message);
@@ -838,7 +889,9 @@ function renderResults(r) {
   document.getElementById('res-desc').textContent    = _healthDesc(r);
   document.getElementById('res-shannon').textContent = (r.species?.length)
     ? `Shannon H': ${(r.shannonH||0).toFixed(2)} • ${r.totalDetected||0} sel terdeteksi`
-    : `Skor berbasis analisis kekeruhan air`;
+    : (r.water?.mode === 'makro'
+        ? '💧 Foto air langsung · skor dari tingkat kejernihan'
+        : 'Skor berbasis analisis kekeruhan air');
 
   /* Water quality panel (selalu tampil bila ada data) */
   if (r.water) {
@@ -851,9 +904,12 @@ function renderResults(r) {
     /* Foto yang tidak layak dianalisis (terlalu gelap/silau/kosong/buram)
        tidak boleh ditampilkan seolah-olah hasilnya pasti. */
     const warn = document.getElementById('water-warn');
-    if (r.water.quality && r.water.quality !== 'baik') {
+    /* Pada mode makro catatan selalu tampil, bukan hanya saat foto buruk:
+       tanpa pola acuan berjarak tetap angkanya perkiraan, dan itu harus
+       terbaca pengguna setiap kali. */
+    if (r.water.qualityNote && (r.water.quality !== 'baik' || r.water.mode === 'makro')) {
       warn.style.display = 'block';
-      warn.textContent   = '⚠️ ' + (r.water.qualityNote || 'Mutu foto rendah — hasil analisis kurang dapat diandalkan.');
+      warn.textContent   = (r.water.quality === 'baik' ? 'ℹ️ ' : '⚠️ ') + r.water.qualityNote;
     } else {
       warn.style.display = 'none';
     }
@@ -882,9 +938,17 @@ function renderResults(r) {
     /* Mode analisis air — model deteksi spesies belum tersedia */
     grid.innerHTML = '';
     note.style.display = 'block';
-    note.innerHTML = `🔬 <b>Mode Analisis Kualitas Air</b><br/>
-      Skor kesehatan dihitung dari kekeruhan, warna air, dan indikasi alga pada foto.
-      Deteksi <b>spesies mikroalga</b> otomatis aktif setelah model AI (YOLOv8) diunggah ke aplikasi.`;
+    note.innerHTML = r.water?.mode === 'makro'
+      ? `💧 <b>Mode Foto Air Langsung</b><br/>
+         ${r.water.algaeSeen
+            ? `Terlihat <b>alga atau tumbuhan air</b> di permukaan (sekitar
+               ${(r.water.algaeCover*100).toFixed(1)}% bidang foto). `
+            : 'Tidak terlihat alga di permukaan foto. '}
+         Nama spesies tidak bisa ditentukan dari foto jarak jauh — ambil sampel
+         lewat <b>foldscope</b> untuk itu.`
+      : `🔬 <b>Mode Analisis Kualitas Air</b><br/>
+         Skor kesehatan dihitung dari kekeruhan, warna air, dan indikasi alga pada foto.
+         Deteksi <b>spesies mikroalga</b> otomatis aktif setelah model AI (YOLOv8) diunggah ke aplikasi.`;
   }
 
   /* Algie interpretation */
@@ -940,6 +1004,11 @@ function _healthDesc(r) {
   if (r.water?.quality && r.water.quality !== 'baik') {
     return r.water.qualityNote + ' Skor di atas belum dapat dijadikan acuan.';
   }
+  if (r.water?.mode === 'makro') {
+    return `Perkiraan dari foto air langsung: ${r.water.turbidity.toLowerCase()} · ` +
+      `kejernihan ${r.water.clarityScore}%. ` +
+      (r.water.algaeSeen ? 'Terlihat alga/tumbuhan air. 🟢' : '');
+  }
   if (!r.species?.length && r.water) {
     return `Air ${r.water.turbidity.toLowerCase()} · kejernihan ${r.water.clarityScore}%. ` +
       (r.water.bloomRisk > 0.45 ? 'Ada indikasi alga hijau. 🟢' : 'Warna air ' + r.water.colorCast.toLowerCase() + '.');
@@ -955,6 +1024,15 @@ function _healthDesc(r) {
 function _algieComment(r) {
   if (r.water?.quality === 'kosong') return `Bidang pandangnya masih kosong nih — aku belum melihat partikel apa pun. Coba geser preparat atau atur ulang fokus foldscope-nya ya! 🔬`;
   if (r.water?.quality && r.water.quality !== 'baik') return `Fotonya belum bisa kubaca dengan yakin. ${r.water.qualityNote} Ambil ulang fotonya, nanti kuanalisis lagi! 📸`;
+  if (r.water?.mode === 'makro') {
+    /* Jangan sarankan "unggah model AI" di sini — model spesies dilatih atas
+       citra mikroskop dan tidak akan menolong foto jarak jauh. */
+    const dasar = `Dari foto air langsung, airnya terlihat ${r.water.turbidity.toLowerCase()} `
+                + `(kejernihan ${r.water.clarityScore}%). `;
+    if (r.water.algaeSeen)  return dasar + `Aku juga melihat alga atau tumbuhan air di permukaannya. Untuk tahu jenisnya, ambil sampelnya lewat foldscope ya! 🟢`;
+    if (r.water.turbidityIndex > 60) return dasar + `Kekeruhan setinggi ini bisa berarti sedimen atau bahan organik. Ingat, ini perkiraan — foldscope memberi hasil yang jauh lebih pasti. 🌫️`;
+    return dasar + `Ini perkiraan dari jarak jauh; untuk hasil yang bisa dipertanggungjawabkan, pakai foldscope. 💧`;
+  }
   if (r.eutrophicFlag) return `Hati-hati! Dominasi ${_clean(r.dominantGenus)} mengindikasikan eutrofikasi. Cek fosfat & nitrogen di lokasi ini! ⚠️`;
   if (!r.species?.length && r.water) {
     if (r.water.bloomRisk > 0.5)  return `Air tampak kehijauan — kemungkinan mekar alga (bloom). Ambil sampel mikroskop untuk memastikan spesiesnya! 🟢`;

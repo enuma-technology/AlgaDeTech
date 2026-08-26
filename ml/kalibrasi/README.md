@@ -49,6 +49,8 @@ satu foto terbaca benar sering diam-diam merusak kasus lain. Yang dijaga:
 | `alga_hijau_kekuningan` | klorofil kuning-hijau tidak dikira sedimen coklat |
 | `sedimen_coklat` | sedimen sejati (R > G) tetap terbaca coklat |
 | `terlalu_gelap` / `silau` | mutu foto buruk ditandai, bukan dilaporkan seolah pasti |
+| `makro_jernih_biru` … `makro_keruh_putih` | jalur cahaya pantul benar di wadah berwarna **dan** putih |
+| `makro_alga_permukaan` / `_tanpa_alga` | lemna kuning-hijau terdeteksi, dan tidak ada positif palsu |
 
 ## Hijau lawan coklat
 
@@ -61,6 +63,37 @@ selalu merah unggul atas hijau, klorofil tidak pernah. Diukur di
 `bloomRisk` penting bukan cuma untuk label warna: skor kesehatan sungai
 dikurangi sampai 35 poin olehnya (`_waterHealthScore`). Bloom hijau yang
 tidak terdeteksi berarti sungai tercemar bisa terbaca sehat.
+
+## Dua jalur analisis
+
+`vision.js` punya dua fisika yang berbeda, dipilih lewat parameter `mode`:
+
+| | `mikroskop` (baku) | `makro` |
+|---|---|---|
+| Cahaya | tembus (menembus preparat) | pantul (dari permukaan air) |
+| Keruh tampak sebagai | bintik gelap di bidang terang | keburaman, warna hilang |
+| **Banyak detail berarti** | **KOTOR** (partikel) | **JERNIH** (dasar terlihat) |
+| Ukuran utama | cakupan materi tersuspensi | saturasi air ÷ saturasi wadah |
+| Spesies | dideteksi (bila ada model) | dilewati |
+| `confidence` | 1,0 | 0,6 |
+
+Hubungan detail↔kekeruhan **berlawanan arah**, jadi satu rumus tidak bisa
+melayani keduanya. Jenis foto **dipilih pengguna**, tidak ditebak: pembedaan
+otomatis sudah diuji lewat saturasi, ragam skala kasar, dan keseragaman
+bidang terang — tidak satu pun memisahkan dengan andal.
+
+### Kenapa jalur makro membandingkan air dengan wadahnya
+
+Saturasi mutlak gagal: air jernih di ember **putih** sama kelabunya dengan
+air keruh. Yang dipakai adalah saturasi air dibagi saturasi wadah — air
+jernih meneruskan warna wadah, air keruh tidak. Perbandingan ini menghapus
+pengaruh warna wadah dengan sendirinya. Bila tekstur dasar masih terlihat,
+itu bukti langsung air tembus pandang dan membatalkan dugaan dari warna.
+
+**Batas kejujurannya:** tanpa pola acuan berjarak tetap (tabung kekeruhan
+atau cakram Secchi), hasil mode makro tetap PERKIRAAN — kedalaman air,
+sudut kamera, dan pantulan langit semuanya berpengaruh. Karena itu
+`confidence`-nya ditahan di 0,6 dan catatan selalu ditampilkan di UI.
 
 ## Batas yang perlu diingat
 

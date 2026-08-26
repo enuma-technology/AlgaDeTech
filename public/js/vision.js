@@ -62,23 +62,42 @@ const Vision = (() => {
     fovMin:      0.08,                      // < ini terang → deteksi dianggap gagal
     fovShrink:   0.94,                      // kerut radius: buang rona tepi lensa
     fovRound:    0.80,                      // IoU minimum lingkaran vs daerah terang
+
+    /* Jalur foto air langsung (cahaya pantul) — lihat _analyzeMacro */
+    mSatClear:   0.85,  mSatTurbid: 0.25,   // saturasi air ÷ saturasi wadah
+    mDetailLo:   1.00,  mDetailHi:  4.50,   // detail bawah permukaan
+    mGreenBlue:  25,    mGreenBlueF: 90,    // G unggul atas B → daun/alga
+    mGreenRed:  -30,    mGreenRedF:  -5,    // toleransi hijau-KEKUNINGAN
+    mGreenSat:   0.15,  mGreenSatF: 0.35,   // harus benar-benar berwarna
+    mAlgaeSeen:  0.005,                     // cakupan minimum → "alga terlihat"
   };
 
   const _ramp = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
   /* "Salah satu cukup, beberapa menguatkan" — OR probabilistik */
   const _or = (...xs) => 1 - xs.reduce((acc, x) => acc * (1 - clamp(x, 0, 1)), 1);
 
-  function analyzeWater(imgSource) {
+  /* `mode` menentukan fisika yang dipakai:
+       'mikroskop' (baku) — cahaya TEMBUS: partikel jadi bintik gelap di
+                            bidang terang. Di sini banyak detail = kotor.
+       'makro'            — cahaya PANTUL: foto air langsung di wadah/sungai.
+                            Di sini justru banyak detail = JERNIH, karena
+                            dasar wadah masih terlihat.
+     Hubungan detail↔kekeruhan berlawanan arah, jadi keduanya tidak bisa
+     ditangani satu rumus. Penentuan otomatis sudah dicoba lewat saturasi,
+     ragam skala kasar, dan keseragaman bidang terang — tidak ada yang
+     memisahkan dengan andal, karena itu jenis foto DIPILIH pengguna. */
+  function analyzeWater(imgSource, mode) {
     const S  = ANALYSIS_SIZE;
     const cv = document.createElement('canvas');
     cv.width = S; cv.height = S;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(imgSource, 0, 0, S, S);
-    return _analyzePixels(ctx.getImageData(0, 0, S, S).data, S);
+    return _analyzePixels(ctx.getImageData(0, 0, S, S).data, S, mode);
   }
 
   /* Inti analisis, terpisah dari canvas supaya bisa diuji langsung. */
-  function _analyzePixels(data, S) {
+  function _analyzePixels(data, S, mode) {
+    if (mode === 'makro') return _analyzeMacro(data, S);
     const n   = S * S;
     const lum = new Float32Array(n);
     const cr  = new Float32Array(n);          // R − luma
@@ -301,8 +320,10 @@ const Vision = (() => {
       meanRGB: [Math.round(meanR), Math.round(meanG), Math.round(meanB)],
 
       /* Metrik baru — berguna untuk menelusuri & mengkalibrasi ulang */
+      mode: 'mikroskop',
       particleLoad: +effCover.toFixed(3),   // cakupan materi tersuspensi 0..1
       granularity:  +gran.toFixed(3),       // 1 = butiran halus, 0 = bidang luas
+      algaeSeen: false, algaeCover: 0,
       quality, qualityNote, confidence,
 
       /* Kontribusi tiap jalur — dipakai saat menyetel ulang ambang CAL */
@@ -319,6 +340,213 @@ const Vision = (() => {
         fovIou:    fov.iou != null ? +fov.iou.toFixed(3) : null,
       },
     };
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     ANALISIS FOTO AIR LANGSUNG (cahaya pantul)
+
+     Foto air di ember/sungai tidak bisa diukur dengan rumus mikroskop.
+     Di sana kekeruhan tampak sebagai BINTIK GELAP di bidang terang; di
+     sini sebagai KEBURAMAN — air keruh menghamburkan cahaya balik
+     sebelum sampai ke dasar, jadi permukaannya kelabu, rata, dan
+     menutupi apa pun di bawahnya.
+
+     Masalah utamanya: warna wadah. Air jernih di ember PUTIH sama
+     kelabunya dengan air keruh, sehingga saturasi mutlak tidak bisa
+     dipakai — sudah diuji dan gagal. Yang dipakai karena itu adalah
+     saturasi air DIBANDING saturasi wadahnya: air jernih meneruskan
+     warna wadah, air keruh tidak. Perbandingan ini menghapus pengaruh
+     warna wadah dengan sendirinya.
+
+     Batas kejujuran: tanpa pola acuan berjarak tetap (tabung kekeruhan
+     atau cakram Secchi), hasilnya tetap PERKIRAAN. Kedalaman air, sudut
+     kamera, dan pantulan langit semuanya ikut berpengaruh. Karena itu
+     confidence-nya ditahan di 0,6 dan diberi catatan.
+  ══════════════════════════════════════════════════════════════ */
+  function _analyzeMacro(data, S) {
+    const n = S * S;
+    const lum = new Float32Array(n);
+    const sat = new Float32Array(n);
+
+    let sumR = 0, sumG = 0, sumB = 0;
+    for (let i = 0, p = 0; p < n; i += 4, p++) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      lum[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      sat[p] = mx > 0 ? (mx - mn) / mx : 0;
+      sumR += r; sumG += g; sumB += b;
+    }
+
+    /* ── Wilayah air ───────────────────────────────────────────
+       Elips tengah ±40% luas bingkai: pengguna mengarahkan kamera ke
+       airnya, wadah jatuh di pinggir. Ini penting — pada foto uji, 57%
+       bingkai ternyata ember biru, sehingga seluruh statistik warna
+       menggambarkan embernya, bukan airnya. */
+    const cx = S / 2, cy = S / 2, rx = S * 0.36, ry = S * 0.36;
+    const inEllipse = new Uint8Array(n);
+    for (let y = 0, p = 0; y < S; y++) {
+      const dy = (y - cy) / ry;
+      for (let x = 0; x < S; x++, p++) {
+        const dx = (x - cx) / rx;
+        if (dx * dx + dy * dy <= 1) inEllipse[p] = 1;
+      }
+    }
+    /* Buang sorot cahaya & bayangan pekat — keduanya bukan air */
+    const loL = _percentile(lum, 0.05, inEllipse);
+    const hiL = _percentile(lum, 0.95, inEllipse);
+    const water = new Uint8Array(n);
+    let nW = 0;
+    for (let p = 0; p < n; p++) {
+      if (inEllipse[p] && lum[p] >= loL && lum[p] <= hiL) { water[p] = 1; nW++; }
+    }
+    if (!nW) { water.set(inEllipse); nW = n; }
+
+    /* ── Saturasi air dibanding wadah ──────────────────────────
+       Wadah diwakili persentil 90 saturasi seluruh bingkai — bagian
+       paling berwarna yang ada. */
+    const satWater  = _percentileF(sat, 0.50, water, 512);
+    const satVessel = Math.max(_percentileF(sat, 0.90, null,  512), 0.05);
+    const satRatio  = satWater / satVessel;
+    const tRatio    = _ramp(CAL.mSatClear - satRatio, 0,
+                            CAL.mSatClear - CAL.mSatTurbid);
+
+    /* ── Detail bawah permukaan ────────────────────────────────
+       Simpangan baku lokal 5x5, diambil MEDIAN-nya supaya daun atau
+       buih yang mengapung di permukaan tidak mengangkat nilainya. */
+    const detail = new Float32Array(n);
+    for (let y = 2; y < S - 2; y++) {
+      for (let x = 2; x < S - 2; x++) {
+        const i = y * S + x;
+        if (!water[i]) continue;
+        let s = 0, s2 = 0;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const v = lum[i + dy * S + dx]; s += v; s2 += v * v;
+          }
+        }
+        const m = s / 25;
+        detail[i] = Math.sqrt(Math.max(0, s2 / 25 - m * m));
+      }
+    }
+    const detailMed = _percentileF(detail, 0.50, water, 256);
+    const tDetail   = _ramp(CAL.mDetailHi - detailMed, 0,
+                            CAL.mDetailHi - CAL.mDetailLo);
+
+    /* Melihat tekstur di bawah permukaan adalah bukti LANGSUNG bahwa air
+       tembus pandang, jadi ia membatalkan dugaan dari warna. Ini yang
+       menyelamatkan wadah putih: di sana warna tidak membawa informasi
+       apa pun, sehingga rasio saturasi sendirian menuduh air jernih
+       sebagai keruh. */
+    const seeThrough  = _ramp(detailMed, CAL.mDetailHi, CAL.mDetailHi * 1.6);
+    const turbidity01 = clamp(_or(tRatio * (1 - 0.8 * seeThrough),
+                                  tDetail * 0.75), 0, 1);
+    const turbidityIndex = Math.round(turbidity01 * 100);
+    const clarityScore   = 100 - turbidityIndex;
+
+    let turbidity;
+    if      (turbidityIndex < 25) turbidity = 'Jernih';
+    else if (turbidityIndex < 50) turbidity = 'Keruh Ringan';
+    else if (turbidityIndex < 75) turbidity = 'Keruh';
+    else                          turbidity = 'Sangat Keruh';
+
+    /* ── Alga / tumbuhan air yang terlihat ─────────────────────
+       Lemna dan lumut di permukaan berwarna hijau KEKUNINGAN — pada
+       foto uji meanRGB-nya [212,197,99], jadi R justru melebihi G. Uji
+       klorofil mikroskop (`G−R > −8`) menolaknya mentah-mentah. Di sini
+       G dibandingkan B (selisihnya besar, 98) dan toleransi G−R
+       dilonggarkan, dengan syarat pikselnya memang berwarna. */
+    let algae = 0;
+    for (let i = 0, p = 0; p < n; i += 4, p++) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      algae += _ramp(g - b, CAL.mGreenBlue, CAL.mGreenBlueF)
+             * _ramp(g - r, CAL.mGreenRed,  CAL.mGreenRedF)
+             * _ramp(sat[p], CAL.mGreenSat, CAL.mGreenSatF);
+    }
+    const algaeCover = algae / n;
+    const algaeSeen  = algaeCover > CAL.mAlgaeSeen;
+    const bloomRisk  = clamp(_ramp(algaeCover, 0.02, 0.35), 0, 1);
+
+    const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
+    const brightness = _percentileF(lum, 0.50, water, 256) / 255;
+
+    let quality = 'baik';
+    let qualityNote = 'Perkiraan dari foto air langsung — bukan hasil ' +
+                      'mikroskop. Kedalaman air, warna wadah, dan cahaya ' +
+                      'ikut berpengaruh.';
+    if (brightness > CAL.tooBright) {
+      quality = 'silau';
+      qualityNote = 'Foto terlalu terang (over-exposed). Kurangi pantulan ' +
+                    'langit lalu ulangi.';
+    } else if (brightness < CAL.tooDark) {
+      quality = 'gelap';
+      qualityNote = 'Foto terlalu gelap untuk dianalisis. Tambah pencahayaan.';
+    }
+
+    let colorCast = 'Netral';
+    if      (algaeSeen && bloomRisk > 0.35)  colorCast = 'Kehijauan (indikasi alga)';
+    else if (meanR > meanB + 18)             colorCast = 'Kecoklatan (sedimen)';
+    else if (brightness < 0.28)              colorCast = 'Gelap/pekat';
+
+    return {
+      clarityScore, turbidityIndex, turbidity,
+      greenRatio: +(meanG / (meanR + meanG + meanB + 1e-6)).toFixed(3),
+      bloomRisk:  +bloomRisk.toFixed(3),
+      brightness: +brightness.toFixed(3),
+      brownness:  0,
+      colorCast,
+      meanRGB: [Math.round(meanR), Math.round(meanG), Math.round(meanB)],
+
+      mode: 'makro',
+      particleLoad: 0,
+      granularity:  0,
+      algaeSeen, algaeCover: +algaeCover.toFixed(4),
+      quality, qualityNote,
+      /* Selalu di bawah 1: tanpa pola acuan berjarak tetap, angka ini
+         perkiraan — bukan pengukuran. */
+      confidence: quality === 'baik' ? 0.6 : 0.3,
+
+      signals: {
+        particle:  0,
+        color:     0,
+        haze:      +tDetail.toFixed(3),
+        field:     +brightness.toFixed(3),
+        fieldGate: 1,
+        edge:      +detailMed.toFixed(2),
+        fov:       false,
+        fovFrac:   +(nW / n).toFixed(3),
+        fovIou:    null,
+        satWater:  +satWater.toFixed(3),
+        satVessel: +satVessel.toFixed(3),
+        satRatio:  +satRatio.toFixed(3),
+      },
+    };
+  }
+
+  /* Persentil untuk larik bernilai pecahan bebas: nilai dipetakan ke
+     `bins` laras antara min dan maks yang teramati. */
+  function _percentileF(src, q, mask, bins) {
+    let lo = Infinity, hi = -Infinity, cnt = 0;
+    for (let p = 0; p < src.length; p++) {
+      if (mask && !mask[p]) continue;
+      const v = src[p];
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+      cnt++;
+    }
+    if (!cnt || !(hi > lo)) return cnt ? lo : 0;
+    const hist = new Uint32Array(bins);
+    const k = (bins - 1) / (hi - lo);
+    for (let p = 0; p < src.length; p++) {
+      if (mask && !mask[p]) continue;
+      hist[Math.round((src[p] - lo) * k)]++;
+    }
+    const target = q * cnt;
+    let acc = 0;
+    for (let b = 0; b < bins; b++) {
+      acc += hist[b];
+      if (acc >= target) return lo + b / k;
+    }
+    return hi;
   }
 
   /* ── Deteksi bidang pandang okuler ───────────────────────────
@@ -584,10 +812,17 @@ const Vision = (() => {
   /* ══════════════════════════════════════════════════════════════
      4. GABUNGKAN → hasil scan lengkap (3 output)
   ══════════════════════════════════════════════════════════════ */
-  async function buildResult(imgSource, loc, coords, speciesDB) {
-    const water = analyzeWater(imgSource);
+  async function buildResult(imgSource, loc, coords, speciesDB, mode) {
+    const water = analyzeWater(imgSource, mode);
+
+    /* Model spesies dilatih atas citra mikroskop. Menjalankannya pada foto
+       air langsung hanya menghasilkan tebakan yang meyakinkan tapi salah,
+       jadi jalur itu dilewati — kejernihan tetap dilaporkan, dan alga yang
+       kasatmata tetap ditandai lewat water.algaeSeen. */
     let detection = null;
-    try { detection = await detectSpecies(imgSource); } catch (e) { console.warn(e); }
+    if (water.mode !== 'makro') {
+      try { detection = await detectSpecies(imgSource); } catch (e) { console.warn(e); }
+    }
 
     const hasSpecies = detection && detection.species.length > 0;
 

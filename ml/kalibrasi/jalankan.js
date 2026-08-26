@@ -2,7 +2,8 @@
    Tidak ada salinan logika di sini — kalau vision.js berubah, uji ini ikut
    berubah. Piksel masuk lewat stdin sebagai RGBA mentah (lihat kalibrasi.py).
 
-   Pakai:  node jalankan.js <ukuran> < gambar.rgba        */
+   Pakai:  node jalankan.js <ukuran> [mode] < gambar.rgba
+   mode: 'mikroskop' (baku) | 'makro'                        */
 
 const fs   = require('fs');
 const path = require('path');
@@ -23,7 +24,7 @@ function muatVision() {
     const document = { createElement: () => ({ getContext: () => ({}) }) };
     const fetch = () => Promise.reject(new Error('luring'));
   `;
-  const ekspor = '\n; return { _analyzePixels, _detectFov, _percentile, CAL, ANALYSIS_SIZE };';
+  const ekspor = '\n; return { _analyzePixels, _analyzeMacro, _detectFov, _percentile, CAL, ANALYSIS_SIZE };';
   return new Function(stub + src.slice(isiMulai, isiAkhir) + ekspor)();
 }
 
@@ -35,6 +36,7 @@ if (process.argv[2] === '--ukuran') {          // dipakai kalibrasi.py
 }
 
 const S    = parseInt(process.argv[2], 10) || V.ANALYSIS_SIZE;
+const mode = process.argv[3] || 'mikroskop';
 const buf  = fs.readFileSync(0);
 const data = new Uint8ClampedArray(buf.buffer, buf.byteOffset, buf.length);
-process.stdout.write(JSON.stringify(V._analyzePixels(data, S)));
+process.stdout.write(JSON.stringify(V._analyzePixels(data, S, mode)));
