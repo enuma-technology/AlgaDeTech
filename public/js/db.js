@@ -149,7 +149,12 @@ const DB = (() => {
       /* Diagnostik analisis — disimpan agar ambang di vision.js bisa
          dikalibrasi ulang memakai sampel lapangan yang sudah terkumpul. */
       particleLoad:   _clamp(_round(water.particleLoad, 3), 0, 1),
+      granularity:    _clamp(_round(water.granularity, 3), 0, 1),
       quality:        _str(water.quality, 20, 'baik'),
+      /* Bidang pandang okuler terdeteksi? Membedakan foto mikroskop dari
+         foto air biasa — keduanya perlu ambang yang berbeda. */
+      fovDetected:    water.signals?.fov === true,
+      fovFrac:        _clamp(_round(water.signals?.fovFrac, 3), 0, 1),
     };
   }
 

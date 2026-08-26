@@ -2,10 +2,11 @@
 
 /* Naikkan ketiga versi ini setiap kali berkas di SHELL_ASSETS berubah.
    Strategi cache-first menyajikan berkas lama sampai nama cache berganti;
-   v7 = kalibrasi ulang analisis kekeruhan pada js/vision.js. */
-const CACHE_VER   = 'algadetech-v7';
-const STATIC_VER  = 'algadetech-static-v7';
-const DYNAMIC_VER = 'algadetech-dynamic-v7';
+   v7 = kalibrasi ulang analisis kekeruhan pada js/vision.js.
+   v8 = deteksi bidang pandang okuler (cincin hitam mikroskop). */
+const CACHE_VER   = 'algadetech-v8';
+const STATIC_VER  = 'algadetech-static-v8';
+const DYNAMIC_VER = 'algadetech-dynamic-v8';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

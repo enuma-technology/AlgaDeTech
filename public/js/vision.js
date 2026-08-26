@@ -32,7 +32,12 @@ const Vision = (() => {
      pencahayaan dan tidak bergantung pada tajam-tidaknya foto.
   ══════════════════════════════════════════════════════════════ */
 
-  const ANALYSIS_SIZE = 224;
+  /* Dinaikkan dari 224 setelah pemotongan bidang pandang diterapkan:
+     pada foto mikroskop, lingkaran okuler hanya mengisi ~42% bingkai,
+     jadi memotongnya memangkas resolusi efektif air jadi separuh dan
+     bakteri kecil ikut hilang saat penyusutan. 320 mengembalikannya
+     dengan biaya ~2x piksel (masih 0,1 MP — sekali jalan per foto). */
+  const ANALYSIS_SIZE = 320;
 
   /* Ambang kalibrasi dikumpulkan di satu tempat supaya bisa disetel ulang
      memakai foto lapangan tanpa menyentuh logikanya. */
@@ -44,10 +49,19 @@ const Vision = (() => {
     fieldDim:    0.45,  fieldLit:   0.72,   // kecerahan latar → ciri foldscope
     brownOnset:  0.18,  brownFull:  0.55,   // kabut sedimen (relatif thd luma)
     greenOnset:  0.06,  greenFull:  0.30,   // kabut alga    (relatif thd luma)
+    redOnset:    0.04,  redFull:    0.20,   // R unggul atas G → sedimen, bukan alga
+    bloomCover:  0.12,  bloomFull:  0.55,   // cakupan piksel klorofil → bloom
     litLo:       0.75,  litHi:      0.93,   // bidang seterang ini ≠ air bersedimen
     flatEdge:    7,                         // di bawah ini = bidang tanpa detail
     hazeBright:  0.80,  hazeDark:   0.30,
     tooBright:   0.96,  tooDark:    0.14,
+
+    /* Bidang pandang okuler (mikroskop & foldscope) */
+    fovThresh:   0.30,                      // terang relatif thd persentil 92
+    fovFull:     0.90,                      // ≥ ini terang → tak ada cincin
+    fovMin:      0.08,                      // < ini terang → deteksi dianggap gagal
+    fovShrink:   0.94,                      // kerut radius: buang rona tepi lensa
+    fovRound:    0.80,                      // IoU minimum lingkaran vs daerah terang
   };
 
   const _ramp = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
@@ -70,58 +84,87 @@ const Vision = (() => {
     const cr  = new Float32Array(n);          // R − luma
     const cb  = new Float32Array(n);          // B − luma
 
-    let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0, greenPx = 0;
-
     for (let i = 0, p = 0; p < n; i += 4, p++) {
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const l = 0.299 * r + 0.587 * g + 0.114 * b;
       lum[p] = l; cr[p] = r - l; cb[p] = b - l;
-      sumR += r; sumG += g; sumB += b; sumL += l; sumL2 += l * l;
-      /* Piksel hijau = G unggul atas R maupun B (ciri klorofil) */
-      greenPx += _ramp(g - Math.max(r, b), 6, 34);
     }
 
-    const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
-    const meanL = sumL / n;
-    const stdL  = Math.sqrt(Math.max(0, sumL2 / n - meanL * meanL));
+    /* ── Bidang pandang okuler ─────────────────────────────────
+       Foto mikroskop dan foldscope memperlihatkan LINGKARAN TERANG
+       (bidang pandang) di atas latar hitam. Latar hitam itu bukan air.
+       Bila ikut dihitung, setiap piksel gelap di sana terbaca sebagai
+       materi tersuspensi — pada dua foto mikroskop uji, 87–92% sinyal
+       partikel ternyata berasal dari cincin hitam, sehingga foto apa
+       pun berujung "Sangat Keruh". Semua statistik di bawah karena itu
+       dibatasi pada bagian DALAM lingkaran. */
+    const fov = _detectFov(lum, S);
+    const m   = fov.mask;                     // null = pakai seluruh bingkai
+    const nF  = fov.count;
+
+    let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0, greenPx = 0;
+
+    for (let i = 0, p = 0; p < n; i += 4, p++) {
+      if (m && !m[p]) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2], l = lum[p];
+      sumR += r; sumG += g; sumB += b; sumL += l; sumL2 += l * l;
+      /* Piksel hijau = G unggul atas R maupun B (ciri klorofil) */
+      /* Klorofil di bawah cahaya tembus tampak KUNING-HIJAU: G tinggi,
+         B rendah, R ikut tinggi. Syarat lama `g > max(r,b)` karena itu
+         hampir tak pernah terpenuhi — pada foto alga hijau asli hanya 20%
+         piksel yang lolos. Yang dipakai sekarang: G unggul atas rata-rata
+         R dan B, diredam bila R justru mendominasi (itu ciri sedimen). */
+      greenPx += _ramp(g - (r + b) / 2, 8, 40) * _ramp(g - r, -8, 4);
+    }
+
+    const meanR = sumR / nF, meanG = sumG / nF, meanB = sumB / nF;
+    const meanL = sumL / nF;
+    const stdL  = Math.sqrt(Math.max(0, sumL2 / nF - meanL * meanL));
     const brightness = meanL / 255;
 
     /* ── Tepi (Sobel ringkas) ──────────────────────────────────
        Dipakai HANYA untuk mengenali bidang tanpa detail (kabut/susu),
        bukan lagi sebagai ukuran kejernihan. */
-    let edgeSum = 0;
+    let edgeSum = 0, edgeN = 0;
     for (let y = 1; y < S - 1; y++) {
       for (let x = 1; x < S - 1; x++) {
-        const i  = y * S + x;
+        const i = y * S + x;
+        /* Lompatan bidang→hitam di tepi lensa bukan tepi objek */
+        if (m && !(m[i] && m[i - 1] && m[i + 1] && m[i - S] && m[i + S])) continue;
         const gx = lum[i - 1] - lum[i + 1];
         const gy = lum[i - S] - lum[i + S];
         edgeSum += Math.sqrt(gx * gx + gy * gy);
+        edgeN++;
       }
     }
-    const edgeDensity = edgeSum / ((S - 2) * (S - 2));
+    const edgeDensity = edgeN ? edgeSum / edgeN : 0;
 
     /* ── Latar lokal ───────────────────────────────────────────
        Jendela sedikit lebih besar dari ukuran sel/partikel: apa pun
        yang lebih besar dari jendela dianggap latar (dasar sungai,
        hamparan air), sedangkan objek kecil menonjol sebagai materi
        tersuspensi. Ini yang membuat ukuran tahan gradien cahaya. */
-    const R    = Math.max(4, Math.round(S / 16));
-    const bgL  = _boxMean(lum, S, R);
-    const bgCr = _boxMean(cr,  S, R);
-    const bgCb = _boxMean(cb,  S, R);
+    const R = Math.max(4, Math.round(S / 16));
+    /* Piksel di luar bidang diisi rata-rata bidang. Kalau dibiarkan hitam,
+       latar lokal di pinggir lingkaran ikut anjlok dan seluruh tepi bidang
+       terbaca sebagai partikel. */
+    const bgL  = _boxMean(_fillOutside(lum, m, meanL),         S, R);
+    const bgCr = _boxMean(_fillOutside(cr,  m, meanR - meanL), S, R);
+    const bgCb = _boxMean(_fillOutside(cb,  m, meanB - meanL), S, R);
 
     /* Kecerahan bidang diukur dari persentil 92, BUKAN rata-rata.
        Foto foldscope selalu gelap di tepi (vignette); rata-rata ikut
        turun dan dulu membuat foto bersih dinilai berkabut. Persentil 92
        mewakili terang lampu yang sebenarnya dan tidak terpengaruh
        vignette. */
-    const refL = Math.max(_percentile(lum, 0.92), 12);
+    const refL = Math.max(_percentile(lum, 0.92, m), 12);
     const fieldBrightness = refL / 255;
 
     const mask = new Uint8Array(n);
     let cover = 0;
 
     for (let p = 0; p < n; p++) {
+      if (m && !m[p]) continue;
       const ref    = Math.max(bgL[p], 12);
       const dark   = (ref - lum[p]) / ref;                       // relatif
       const chroma = Math.hypot(cr[p] - bgCr[p], cb[p] - bgCb[p]);
@@ -130,7 +173,7 @@ const Vision = (() => {
       cover += score;
       if (score > 0.5) mask[p] = 1;
     }
-    cover /= n;
+    cover /= nF;
 
     /* ── Butiran (granularity) ─────────────────────────────────
        Kekeruhan sejati = BANYAK penghambur cahaya kecil. Satu bidang
@@ -143,6 +186,8 @@ const Vision = (() => {
         const i = y * S + x;
         if (!mask[i]) continue;
         area++;
+        /* Tepi lingkaran okuler bukan tepi objek — jangan dihitung */
+        if (m && !(m[i - 1] && m[i + 1] && m[i - S] && m[i + S])) continue;
         if (!mask[i - 1] || !mask[i + 1] || !mask[i - S] || !mask[i + S]) perim++;
       }
     }
@@ -155,7 +200,10 @@ const Vision = (() => {
        dari ciri foldscope, semakin kecil bobot hitungan partikel, supaya
        batu di dasar sungai tidak dikira materi tersuspensi. */
     let bgSum = 0, bgN = 0;
-    for (let p = 0; p < n; p++) if (!mask[p]) { bgSum += lum[p]; bgN++; }
+    for (let p = 0; p < n; p++) {
+      if (mask[p] || (m && !m[p])) continue;
+      bgSum += lum[p]; bgN++;
+    }
     const fieldBright = bgN ? bgSum / bgN / 255 : brightness;
     const fieldGate   = 0.35 + 0.65 * _ramp(fieldBright, CAL.fieldDim, CAL.fieldLit);
 
@@ -168,7 +216,15 @@ const Vision = (() => {
        berlampu hangat dulu terbaca "kecoklatan (sedimen)". */
     const totalRGB    = meanR + meanG + meanB + 1e-6;
     const greenRatio  = meanG / totalRGB;
-    const brownness   = ((meanR + meanG) / 2 - meanB) / Math.max(meanL, 1);
+
+    /* `(R+G)/2 − B` itu sumbu KUNING–biru, bukan coklat. Alga hijau di
+       bawah lampu mikroskop juga kuning (R dan G sama-sama tinggi, B
+       rendah), sehingga dulu ikut terbaca "kecoklatan (sedimen)" dan
+       risiko bloom-nya nol. Pembedanya ada di R lawan G: sedimen coklat
+       selalu R > G, klorofil tidak pernah. */
+    const yellowness  = ((meanR + meanG) / 2 - meanB) / Math.max(meanL, 1);
+    const redness     = (meanR - meanG) / Math.max(meanL, 1);
+    const brownness   = yellowness * _ramp(redness, CAL.redOnset, CAL.redFull);
     const greenExcess = (meanG - (meanR + meanB) / 2) / Math.max(meanL, 1);
     const greenCover  = greenPx / n;
 
@@ -200,8 +256,14 @@ const Vision = (() => {
     /* ── Risiko bloom ──────────────────────────────────────────
        Bukan sekadar rasio hijau rata-rata (mudah tertipu white-balance),
        melainkan seberapa luas bidang benar-benar didominasi klorofil. */
-    const bloomRisk = clamp(_or(_ramp(greenCover,  0.12, 0.55),
-                                _ramp(greenExcess, 8,    45) * 0.8), 0, 1);
+    /* Ambang greenExcess di sini pernah tertinggal pada skala LAMA (8–45,
+       selisih kanal mentah) setelah nilainya dinormalkan terhadap luma
+       (kini 0–0,5). Akibatnya suku ini selalu nol dan bloom hijau pekat
+       pun terbaca berisiko 0. Sekarang memakai ambang yang sama dengan
+       jalur warna. */
+    const bloomRisk = clamp(_or(_ramp(greenCover,  CAL.bloomCover, CAL.bloomFull),
+                                _ramp(greenExcess, CAL.greenOnset, CAL.greenFull) * 0.8),
+                            0, 1);
 
     /* ── Mutu foto ─────────────────────────────────────────────
        Foto terlalu gelap/terang atau bidang kosong tidak boleh
@@ -251,8 +313,86 @@ const Vision = (() => {
         field:     +fieldBrightness.toFixed(3),
         fieldGate: +fieldGate.toFixed(3),
         edge:      +edgeDensity.toFixed(2),
+        /* Bidang pandang okuler: terdeteksi? seberapa luas dari bingkai? */
+        fov:       fov.circular,
+        fovFrac:   +(nF / n).toFixed(3),
+        fovIou:    fov.iou != null ? +fov.iou.toFixed(3) : null,
       },
     };
+  }
+
+  /* ── Deteksi bidang pandang okuler ───────────────────────────
+     Mengembalikan { mask, count, circular }. `mask === null` berarti
+     "pakai seluruh bingkai" — dipakai untuk foto air biasa, atau bila
+     lingkaran tidak meyakinkan sehingga lebih aman tidak memotong apa pun.
+
+     Ambangnya RELATIF terhadap terang bidang (persentil 92), bukan nilai
+     mutlak, supaya mikroskop redup dan mikroskop terang sama-sama kena. */
+  function _detectFov(lum, S) {
+    const n   = S * S;
+    const ref = Math.max(_percentile(lum, 0.92), 12);
+    const thr = CAL.fovThresh * ref;
+
+    let cnt = 0, sx = 0, sy = 0, sxx = 0, syy = 0;
+    for (let y = 0, p = 0; y < S; y++) {
+      for (let x = 0; x < S; x++, p++) {
+        if (lum[p] > thr) { cnt++; sx += x; sy += y; sxx += x * x; syy += y * y; }
+      }
+    }
+
+    /* Nyaris seluruh bingkai terang → tak ada cincin okuler (foto air
+       biasa, atau kamera yang sudah memotong bidang). Terlalu sedikit
+       yang terang → deteksi tidak dipercaya. Keduanya: jangan memotong. */
+    if (cnt >= n * CAL.fovFull || cnt < n * CAL.fovMin) {
+      return { mask: null, count: n, circular: false };
+    }
+
+    /* Bentuknya ELIPS, bukan lingkaran: canvas merentangkan foto 4:3 atau
+       16:9 menjadi bujur sangkar, jadi bidang okuler yang bundar di kamera
+       sampai di sini sudah gepeng. Sumbu diambil dari momen kedua (rasio)
+       dipadu luas (skala) — lebih tahan daripada salah satunya saja.
+       Sumbu dikerutkan sedikit karena tepi lensa menyisakan rona jingga
+       (aberasi kromatik) yang akan terbaca sebagai deviasi warna. */
+    const cx = sx / cnt, cy = sy / cnt;
+    const sdx = Math.sqrt(Math.max(1, sxx / cnt - cx * cx));
+    const sdy = Math.sqrt(Math.max(1, syy / cnt - cy * cy));
+    const aspect = sdx / sdy;                       // a / b
+    const b  = Math.sqrt(cnt / (Math.PI * aspect)) * CAL.fovShrink;
+    const a  = aspect * b;
+    const a2 = a * a, b2 = b * b;
+
+    const mask = new Uint8Array(n);
+    let inside = 0, both = 0, either = 0;
+    for (let y = 0, p = 0; y < S; y++) {
+      const dy = y - cy;
+      for (let x = 0; x < S; x++, p++) {
+        const dx     = x - cx;
+        const disc   = (dx * dx) / a2 + (dy * dy) / b2 <= 1;
+        const bright = lum[p] > thr;
+        if (disc)           { mask[p] = 1; inside++; }
+        if (disc && bright) both++;
+        if (disc || bright) either++;
+      }
+    }
+
+    /* Kebulatan: daerah terang harus BENAR-BENAR berupa lingkaran, bukan
+       sekadar kebetulan luasnya cocok. Tanpa uji ini, foto sungai biasa
+       yang separuhnya teduh juga akan dipotong jadi lingkaran dan sebagian
+       airnya hilang dari hitungan. IoU rendah → jangan potong apa pun. */
+    const iou = either ? both / either : 0;
+    if (iou < CAL.fovRound || inside < n * CAL.fovMin) {
+      return { mask: null, count: n, circular: false, iou };
+    }
+
+    return { mask, count: inside, circular: true, cx, cy, a, b, iou };
+  }
+
+  /* Salinan `src` dengan piksel di luar `mask` diganti `v`. mask null → apa adanya. */
+  function _fillOutside(src, mask, v) {
+    if (!mask) return src;
+    const out = new Float32Array(src.length);
+    for (let p = 0; p < src.length; p++) out[p] = mask[p] ? src[p] : v;
+    return out;
   }
 
   /* Rata-rata kotak lewat citra integral — O(n), radius bebas. */
@@ -280,10 +420,17 @@ const Vision = (() => {
   }
 
   /* Persentil lewat histogram 256 bin (nilai 0..255). */
-  function _percentile(arr, q) {
+  /* Persentil lewat histogram 256 laras — O(n). `mask` opsional:
+     bila diberikan, hanya piksel bermask yang ikut dihitung. */
+  function _percentile(arr, q, mask) {
     const hist = new Uint32Array(256);
-    for (let i = 0; i < arr.length; i++) hist[clamp(Math.round(arr[i]), 0, 255)]++;
-    const target = q * arr.length;
+    let cnt = 0;
+    for (let i = 0; i < arr.length; i++) {
+      if (mask && !mask[i]) continue;
+      hist[clamp(Math.round(arr[i]), 0, 255)]++; cnt++;
+    }
+    if (!cnt) return 0;
+    const target = q * cnt;
     let acc = 0;
     for (let v = 0; v < 256; v++) {
       acc += hist[v];
