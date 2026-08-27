@@ -4,8 +4,11 @@
    PENYIAPAN (sekali saja):
      1. Buat proyek di https://supabase.com  (paket gratis: ~1 GB).
      2. Storage → New bucket → nama `sampel` → centang **Public bucket**.
-     3. Project Settings → API → salin **Project URL** dan kunci **anon
-        public** ke `supabaseConfig` di bawah.
+     3. Project Settings → API → salin **Project URL** (bentuknya
+        `https://<ref>.supabase.co`, TANPA akhiran `/rest/v1`) dan kunci
+        publik ke `supabaseConfig` di bawah. Kunci publik boleh format lama
+        (`eyJ...`, "anon public") maupun baru (`sb_publishable_...`);
+        yang TIDAK boleh adalah `service_role` / `sb_secret_...`.
      4. SQL Editor → jalankan kebijakan RLS di ml/SUPABASE.md.
 
    Dipakai lewat REST langsung, bukan SDK: menghemat ~100 KB unduhan per
@@ -18,14 +21,21 @@
    ================================================================ */
 
 const supabaseConfig = {
-  url:     "",          // mis. "https://abcdefgh.supabase.co"
-  anonKey: "",          // kunci "anon public", BUKAN "service_role"
+  url:     "https://mlddprzzlskbhutddabk.supabase.co",   // Project URL saja, TANPA /rest/v1
+  anonKey: "sb_publishable_Sw24AMoHyjjssUJ7tN5THA_6YTVF3AC",          // kunci "anon public", BUKAN "service_role"
   bucket:  "sampel",
 };
 
 const SupaStorage = (() => {
 
-  const _bersih = s => String(s || '').replace(/\/+$/, '');
+  /* Dasbor Supabase memajang URL berakhiran `/rest/v1` di bagian API Docs,
+     dan itu endpoint DATABASE — bukan pangkal proyek. Menyalinnya bulat-bulat
+     menghasilkan .../rest/v1/storage/v1/object yang selalu 404. Karena
+     kesalahannya sangat mudah terjadi, dibetulkan di sini saja. */
+  const _bersih = s => String(s || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/(rest|auth|storage|realtime)\/v\d+$/, '');
 
   /* Belum dikonfigurasi = fitur simpan sengaja dimatikan dengan pesan
      yang jelas, bukan gagal diam-diam seperti sebelumnya. */
@@ -50,18 +60,30 @@ const SupaStorage = (() => {
   }
 
   async function _galat(res) {
-    let pesan = `HTTP ${res.status}`;
+    let pesan = `HTTP ${res.status}`, kodeSupa = '', statusBadan = 0;
     try {
       const j = await res.json();
       pesan = j.message || j.error || pesan;
+      kodeSupa = j.code || '';
+      statusBadan = parseInt(j.statusCode, 10) || 0;
     } catch { /* badan bukan JSON — pakai status apa adanya */ }
+
+    /* Status HTTP Supabase tidak selalu sama dengan status di dalam
+       badannya: bucket yang tidak ada dijawab HTTP 400 padahal badannya
+       berbunyi statusCode "404". Kalau hanya res.status yang dibaca,
+       pesannya jatuh jadi "gagal umum" dan pengguna tidak diberi tahu
+       bahwa yang salah cuma nama bucket-nya. */
+    const st = statusBadan || res.status;
+
     const e = new Error(pesan);
     e.status = res.status;
     /* Dipetakan ke kode bergaya Firebase supaya pesanGalat() di db.js
        tidak perlu tahu penyimpanannya siapa. */
-    e.code = res.status === 401 || res.status === 403 ? 'storage/unauthorized'
-           : res.status === 413                       ? 'storage/quota-exceeded'
-           : res.status === 404                       ? 'storage/bucket-not-found'
+    e.code = kodeSupa === 'NoSuchBucket'                ? 'storage/bucket-not-found'
+           : st === 401 || st === 403                   ? 'storage/unauthorized'
+           : st === 404                                 ? 'storage/bucket-not-found'
+           : st === 409                                 ? 'storage/already-exists'
+           : st === 413                                 ? 'storage/quota-exceeded'
            : 'storage/unknown';
     return e;
   }

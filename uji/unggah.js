@@ -123,6 +123,19 @@ async function ujiSupabase() {
   cek2('garis miring di ujung URL dibuang',
        !S.urlPublik('x.jpg').includes('.co//'));
 
+  /* Kesalahan nyata: dasbor Supabase memajang URL berakhiran /rest/v1 di
+     bagian API Docs, dan itu endpoint database — bukan pangkal proyek. */
+  for (const buntut of ['/rest/v1', '/rest/v1/', '/auth/v1', '/storage/v1']) {
+    S = buat({ url: 'https://abc.supabase.co' + buntut, anonKey: 'k', bucket: 'sampel' }, res(200));
+    cek2(`akhiran "${buntut}" dibuang`,
+         S.urlPublik('a.jpg') ===
+         'https://abc.supabase.co/storage/v1/object/public/sampel/a.jpg');
+  }
+
+  S = buat({ url: '  https://abc.supabase.co  ', anonKey: 'k', bucket: 'sampel' }, res(200));
+  cek2('spasi tak sengaja ikut tersalin dibuang',
+       S.urlPublik('a.jpg').startsWith('https://abc.supabase.co/storage'));
+
   S = buat({ url: '', anonKey: '', bucket: 'sampel' }, res(200));
   cek2('terpasang() salah bila kosong', S.terpasang() === false);
   try {
@@ -135,7 +148,7 @@ async function ujiSupabase() {
 
   for (const [status, kode] of [[401,'storage/unauthorized'], [403,'storage/unauthorized'],
                                 [413,'storage/quota-exceeded'], [404,'storage/bucket-not-found'],
-                                [500,'storage/unknown']]) {
+                                [409,'storage/already-exists'], [500,'storage/unknown']]) {
     S = buat(OK, res(status, { message: 'pesan server' }));
     try {
       await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
@@ -143,6 +156,19 @@ async function ujiSupabase() {
     } catch (e) {
       cek2(`HTTP ${status} -> ${kode}`, e.code === kode, `pesan="${e.message}"`);
     }
+  }
+
+  /* Kasus nyata dari server Supabase: HTTP 400, tapi badannya berbunyi
+     statusCode "404" / code "NoSuchBucket". Membaca res.status saja membuat
+     pesannya jatuh jadi "gagal umum". */
+  S = buat(OK, res(400, { statusCode: '404', error: 'Bucket not found',
+                          message: 'Bucket not found', code: 'NoSuchBucket' }));
+  try {
+    await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
+    cek2('HTTP 400 + NoSuchBucket -> bucket-not-found', false);
+  } catch (e) {
+    cek2('HTTP 400 + NoSuchBucket -> bucket-not-found',
+         e.code === 'storage/bucket-not-found', `pesan="${e.message}"`);
   }
 
   S = buat(OK, res(200));

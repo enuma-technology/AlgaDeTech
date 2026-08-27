@@ -14,10 +14,11 @@
    v12 = gagal MEMUAT daftar sampling kini terlihat sebagai galat,
          bukan menyamar sebagai "belum ada data".
    v13 = foto sampel pindah ke Supabase Storage; SDK firebase-storage
-         dilepas dari semua halaman (~30 KB per kunjungan). */
-const CACHE_VER   = 'algadetech-v13';
-const STATIC_VER  = 'algadetech-static-v13';
-const DYNAMIC_VER = 'algadetech-dynamic-v13';
+         dilepas dari semua halaman (~30 KB per kunjungan).
+   v14 = URL Supabase dibetulkan + kebal terhadap akhiran /rest/v1. */
+const CACHE_VER   = 'algadetech-v14';
+const STATIC_VER  = 'algadetech-static-v14';
+const DYNAMIC_VER = 'algadetech-dynamic-v14';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)
