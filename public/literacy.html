@@ -329,9 +329,15 @@ function renderSpecies() {
   list.innerHTML = spp.map(s => {
     const tag = s.statusClass || _TAG_INDIKATOR[s.indicator] || 'tag-info';
     const sub = [s.kelompok, s.klass].filter(Boolean).join(' · ') || s.klass || '';
+    /* Foto kecil menggantikan emoji bila ada — pengenalan bentuk jauh
+       lebih cepat lewat gambar daripada lewat nama Latin. */
+    const muka = s.foto
+      ? `<img class="sp-avatar" src="${s.foto}" alt="" loading="lazy"
+             style="object-fit:cover"/>`
+      : `<div class="sp-avatar">${s.emoji || '🦠'}</div>`;
     return `
     <div class="sp-item rip" onclick="navigate('article.html?species=${s.id}')">
-      <div class="sp-avatar">${s.emoji || '🦠'}</div>
+      ${muka}
       <div style="flex:1">
         <div class="sp-info-name">${s.name}</div>
         <div class="sp-info-class">${sub}${s.ukuranUm ? ' · ' + s.ukuranUm : ''}</div>

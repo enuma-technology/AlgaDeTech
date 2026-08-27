@@ -179,3 +179,26 @@ node uji/tampilan.js                      # render datasheet + kelas CSS yang ti
 Skrip memakai kredensial `firebase login` yang sudah ada, menulis dengan
 merge, dan tidak pernah menghapus — dokumen lama hanya ditandai
 `relevan: false`. Cadangan koleksi sebelum perubahan ada di `ml/cadangan/`.
+
+### Foto contoh datasheet
+
+Foto 20 genus ada di `public/img/species/` — dilayani **Firebase Hosting**
+sebagai aset statis, bukan Supabase. Alasannya: foto datasheet sama untuk
+semua orang, jadi ia pantas dapat CDN, ikut terversi di git, ikut cache
+service worker (datasheet terbaca saat luring), dan tidak memakan kuota
+Supabase yang jatahnya sepuluh kali lebih sempit. Supabase disimpan khusus
+untuk foto sampel pengguna.
+
+Semuanya dari Wikimedia Commons berlisensi bebas; atribusinya wajib dan
+tercantum di `public/img/species/ATRIBUSI.md` serta di bawah tiap foto.
+
+```bash
+node scripts/panen-foto.js                      # pratinjau pilihan
+node scripts/panen-foto.js --kandidat Spirogyra # lihat kandidat lain
+node scripts/panen-foto.js --lembar Spirogyra 0 3  # unduh utk dinilai mata
+node scripts/panen-foto.js --unduh              # unduh + ubah ke WebP
+```
+
+Pilihan otomatis **tidak boleh dipercaya bulat-bulat** — penilaiannya
+berdasarkan judul dan tidak bisa melihat isi gambar. Empat genus memakai
+pilihan manual yang alasannya ditulis di `PILIHAN` dalam skrip itu.

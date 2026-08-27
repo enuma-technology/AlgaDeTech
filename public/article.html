@@ -304,8 +304,23 @@ function renderDatasheet(sp) {
       'pencemaran organik. Skor total sampel ≥20 menandakan pencemaran ' +
       'organik berat, 15–19 kemungkinan tercemar.';
 
+  /* Atribusi bukan hiasan: lisensi CC BY dan CC BY-SA MEWAJIBKANNYA.
+     Menampilkan fotonya tanpa menyebut pembuat dan lisensinya berarti
+     melanggar syarat pakainya. */
+  const foto = sp.foto ? `
+    <figure style="margin:0 0 16px">
+      <img src="${sp.foto}" alt="Foto mikroskop ${sp.name}" loading="lazy"
+           style="width:100%;border-radius:var(--r-md);display:block;background:var(--card)"/>
+      <figcaption style="font-size:10px;color:var(--muted);line-height:1.5;margin-top:6px">
+        ${sp.fotoJudul || ''} — ${sp.fotoPembuat || 'Tidak disebutkan'} ·
+        <a href="${sp.fotoSumber}" target="_blank" rel="noopener noreferrer"
+           style="color:var(--muted)">${sp.fotoLisensi}</a>, lewat Wikimedia Commons
+      </figcaption>
+    </figure>` : '';
+
   document.getElementById('art-body').innerHTML = `
     ${bahaya ? `<div class="water-warn" style="margin-bottom:14px">⚠️ ${sp.risiko}</div>` : ''}
+    ${foto}
     <p style="line-height:1.7">${sp.desc || ''}</p>
     <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px">
       ${_barisDatasheet('Ciri di mikroskop', sp.ciri)}

@@ -13,8 +13,17 @@
    bisa dikembalikan kapan saja.
    ================================================================ */
 
+const fs = require('fs'), path = require('path');
 const { accessToken } = require('./_token.js');
 const { DATASHEET }   = require('./datasheet-alga.js');
+
+/* Kredit foto dari scripts/panen-foto.js. Lisensi CC BY dan CC BY-SA
+   MEWAJIBKAN atribusi, jadi nama pembuat, lisensi, dan tautan sumbernya
+   ikut disimpan dan ditampilkan di halaman datasheet — bukan sekadar
+   dicatat di berkas yang tidak pernah dibaca siapa pun. */
+const KREDIT_PATH = path.join(__dirname, 'foto-kredit.json');
+const KREDIT = fs.existsSync(KREDIT_PATH)
+  ? JSON.parse(fs.readFileSync(KREDIT_PATH, 'utf8')) : {};
 
 const PROYEK = 'algadetech';
 const DASAR  = `https://firestore.googleapis.com/v1/projects/${PROYEK}/databases/(default)/documents`;
@@ -79,13 +88,23 @@ async function main() {
     for (const [k, v] of Object.entries(isi)) fields[k] = nilai(v);
     fields.relevan = nilai(true);
     fields.sumber  = nilai(SUMBER);
+
+    const k = KREDIT[d.id];
+    if (k) {
+      fields.foto        = nilai(k.berkas);
+      fields.fotoPembuat = nilai(k.pembuat);
+      fields.fotoLisensi = nilai(k.lisensi);
+      fields.fotoSumber  = nilai(k.sumber);
+      fields.fotoJudul   = nilai(k.judul);
+    }
     fields.updatedAt = { timestampValue: new Date().toISOString() };
 
     const kunci = Object.keys(fields);
     const q = kunci.map(k => `updateMask.fieldPaths=${k}`).join('&');
 
     console.log(`  ${d.emoji} ${id.padEnd(18)} ${d.name.padEnd(30)} ` +
-                `${String(d.indicator).padEnd(8)} palmer=${d.palmer ?? '-'}`);
+                `${String(d.indicator).padEnd(8)} palmer=${String(d.palmer ?? '-').padEnd(2)} ` +
+                `foto=${k ? k.lisensi : 'TIDAK ADA'}`);
     if (!TULIS) continue;
 
     const res = await ambil(`${DASAR}/species/${id}?${q}`,

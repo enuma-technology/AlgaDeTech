@@ -108,6 +108,12 @@ function kelasTerpakai(file) {
     }
     cek(`${id.padEnd(16)} judul & ciri terisi`,
         !!A.DOM['art-title'] && /Ciri di mikroskop/.test(body));
+    /* Foto tanpa atribusi = melanggar syarat CC BY / CC BY-SA. */
+    cek(`${id.padEnd(16)} foto tampil dengan atribusi`,
+        /<img[^>]+img\/species\//.test(body) &&
+        new RegExp(sp.fotoPembuat.slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(body) &&
+        body.includes(sp.fotoLisensi) &&
+        body.includes('commons.wikimedia.org'));
   }
 
   console.log('\n── Render daftar (literacy.html) ──────────────────');
@@ -120,6 +126,8 @@ function kelasTerpakai(file) {
   cek('menuju halaman datasheet, bukan pencarian teks',
       daftar.includes('article.html?species=g_'));
   cek('menampilkan kelompok & ukuran', /Diatom/.test(daftar) && /µm/.test(daftar));
+  cek('20 foto kecil dipakai, bukan emoji',
+      (daftar.match(/<img class="sp-avatar"/g) || []).length === 20);
 
   console.log('\n── Kelas CSS dipakai tapi tidak terdefinisi ───────');
   /* Kelas yang memang diberikan lewat JS di luar atribut class, atau

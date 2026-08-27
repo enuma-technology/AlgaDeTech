@@ -1,0 +1,142 @@
+{
+  "g_chlorella": {
+    "berkas": "img/species/g_chlorella.webp",
+    "judul": "Chlorella with light microscopy.jpg",
+    "pembuat": "Barry H. Rosen",
+    "lisensi": "Public domain",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Chlorella_with_light_microscopy.jpg"
+  },
+  "g_scenedesmus": {
+    "berkas": "img/species/g_scenedesmus.webp",
+    "judul": "Scenedesmus sp..jpg",
+    "pembuat": "Gabenitez",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Scenedesmus_sp..jpg"
+  },
+  "g_ankistrodesmus": {
+    "berkas": "img/species/g_ankistrodesmus.webp",
+    "judul": "Ankistrodesmus sp. y Scenedesmus sp..jpg",
+    "pembuat": "Gabenitez",
+    "lisensi": "CC0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Ankistrodesmus_sp._y_Scenedesmus_sp..jpg"
+  },
+  "g_pediastrum": {
+    "berkas": "img/species/g_pediastrum.webp",
+    "judul": "Pediastrum.jpg",
+    "pembuat": "Luis Fernández García",
+    "lisensi": "CC BY-SA 2.1 es",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Pediastrum.jpg"
+  },
+  "g_volvox": {
+    "berkas": "img/species/g_volvox.webp",
+    "judul": "Volvox sp. - Microscopic algae (35891780782).jpg",
+    "pembuat": "Picturepest",
+    "lisensi": "CC BY 2.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Volvox_sp._-_Microscopic_algae_(35891780782).jpg"
+  },
+  "g_spirogyra": {
+    "berkas": "img/species/g_spirogyra.webp",
+    "judul": "Spirogyra conjugation stages.jpg",
+    "pembuat": "Bwiltz",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Spirogyra_conjugation_stages.jpg"
+  },
+  "g_closterium": {
+    "berkas": "img/species/g_closterium.webp",
+    "judul": "Mikrofoto.de-Closterium 5.jpg",
+    "pembuat": "Frank Fox",
+    "lisensi": "CC BY-SA 3.0 de",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Mikrofoto.de-Closterium_5.jpg"
+  },
+  "g_cosmarium": {
+    "berkas": "img/species/g_cosmarium.webp",
+    "judul": "Cosmarium sp.jpeg",
+    "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Cosmarium_sp.jpeg"
+  },
+  "g_navicula": {
+    "berkas": "img/species/g_navicula.webp",
+    "judul": "Navicula sp. 1.jpg",
+    "pembuat": "Minami Himemiya",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Navicula_sp._1.jpg"
+  },
+  "g_nitzschia": {
+    "berkas": "img/species/g_nitzschia.webp",
+    "judul": "Nitzschia sp.jpeg",
+    "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Nitzschia_sp.jpeg"
+  },
+  "g_pinnularia": {
+    "berkas": "img/species/g_pinnularia.webp",
+    "judul": "Pinnularia sp.jpg",
+    "pembuat": "Dionaea-muscipula-meow",
+    "lisensi": "CC0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Pinnularia_sp.jpg"
+  },
+  "g_cyclotella": {
+    "berkas": "img/species/g_cyclotella.webp",
+    "judul": "Cyclotellameneghiniana.jpg",
+    "pembuat": "Tidak disebutkan",
+    "lisensi": "Public domain",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Cyclotellameneghiniana.jpg"
+  },
+  "g_melosira": {
+    "berkas": "img/species/g_melosira.webp",
+    "judul": "Mikrofoto.de-Melosira monoliformis 3.jpg",
+    "pembuat": "Frank Fox",
+    "lisensi": "CC BY-SA 3.0 de",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Mikrofoto.de-Melosira_monoliformis_3.jpg"
+  },
+  "g_euglena": {
+    "berkas": "img/species/g_euglena.webp",
+    "judul": "Euglena sp. in Auflösung - 400x - 70µ (10536660176).jpg",
+    "pembuat": "Picturepest",
+    "lisensi": "CC BY 2.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Euglena_sp._in_Aufl%C3%B6sung_-_400x_-_70%C2%B5_(10536660176).jpg"
+  },
+  "g_phacus": {
+    "berkas": "img/species/g_phacus.webp",
+    "judul": "Phacus sp. - 400x (10388386126).jpg",
+    "pembuat": "Picturepest",
+    "lisensi": "CC BY 2.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Phacus_sp._-_400x_(10388386126).jpg"
+  },
+  "g_cryptomonas": {
+    "berkas": "img/species/g_cryptomonas.webp",
+    "judul": "Cryptophyceae006 Cryptomonas.jpg",
+    "pembuat": "Pentecost, Allan [Photographer], Pentecost, Allan [Artist] (2016)",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Cryptophyceae006_Cryptomonas.jpg"
+  },
+  "g_microcystis": {
+    "berkas": "img/species/g_microcystis.webp",
+    "judul": "Algae, Microcystis (8741972050).jpg",
+    "pembuat": "NOAA Great Lakes Environmental Research Laboratory",
+    "lisensi": "CC BY-SA 2.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Algae,_Microcystis_(8741972050).jpg"
+  },
+  "g_anabaena": {
+    "berkas": "img/species/g_anabaena.webp",
+    "judul": "Anabaena sp.jpeg",
+    "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Anabaena_sp.jpeg"
+  },
+  "g_oscillatoria": {
+    "berkas": "img/species/g_oscillatoria.webp",
+    "judul": "Oscillatoria limosa.jpeg",
+    "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Oscillatoria_limosa.jpeg"
+  },
+  "g_spirulina": {
+    "berkas": "img/species/g_spirulina.webp",
+    "judul": "Spirulina subsalsa.jpeg",
+    "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Spirulina_subsalsa.jpeg"
+  }
+}

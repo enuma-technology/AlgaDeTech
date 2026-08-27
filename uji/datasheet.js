@@ -72,6 +72,27 @@ function kelasModel() {
   }
   if (!gagal) console.log('  OK   setiap genus tepat satu kandidat');
 
+  console.log('\n── Foto contoh: ada, berlisensi bebas, beratribusi ');
+  /* Hanya lisensi ini yang boleh dipakai. Kalau suatu saat ada berkas
+     berlisensi lain masuk, uji ini yang menghentikannya. */
+  const BEBAS = [/^cc0/i, /^public domain/i, /^cc by/i, /no restrictions/i];
+  let tanpaFoto = 0, totalKb = 0;
+  for (const s of db) {
+    const masalah = [];
+    if (!s.foto) masalah.push('tidak ada foto');
+    else {
+      const p = path.join(AKAR, 'public', s.foto);
+      if (!fs.existsSync(p)) masalah.push('berkas hilang: ' + s.foto);
+      else totalKb += fs.statSync(p).size / 1024;
+      if (!BEBAS.some(re => re.test(s.fotoLisensi || ''))) masalah.push('lisensi tidak bebas: ' + s.fotoLisensi);
+      /* CC BY / CC BY-SA mewajibkan atribusi. */
+      if (!s.fotoPembuat) masalah.push('tanpa nama pembuat');
+      if (!/^https:\/\/commons\.wikimedia\.org\//.test(s.fotoSumber || '')) masalah.push('tautan sumber tidak sah');
+    }
+    if (masalah.length) { cek(s.id, false, masalah.join('; ')); tanpaFoto++; }
+  }
+  if (!tanpaFoto) cek(`${db.length} foto lengkap & sah`, true, `total ${Math.round(totalKb)} KB`);
+
   console.log('\n── Sianobakteri toksik memuat peringatan ──────────');
   for (const id of ['g_microcystis', 'g_anabaena', 'g_oscillatoria']) {
     const s = db.find(x => x.id === id);

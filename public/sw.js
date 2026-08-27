@@ -22,10 +22,14 @@
          sinyal berkedip.
    v17 = perbaiki kotak peringatan racun: penanda eksplisit, dan
          gayanya dipindah ke components.css agar berlaku di semua
-         halaman. */
-const CACHE_VER   = 'algadetech-v17';
-const STATIC_VER  = 'algadetech-static-v17';
-const DYNAMIC_VER = 'algadetech-dynamic-v17';
+         halaman.
+   v18 = foto contoh 20 genus di datasheet (Wikimedia Commons,
+         lisensi bebas, ~620 KB). Dilayani Firebase Hosting sebagai
+         aset statis, bukan Supabase: dapat CDN, terversi di git,
+         dan ikut cacheFirst sehingga datasheet terbaca saat luring. */
+const CACHE_VER   = 'algadetech-v18';
+const STATIC_VER  = 'algadetech-static-v18';
+const DYNAMIC_VER = 'algadetech-dynamic-v18';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)
