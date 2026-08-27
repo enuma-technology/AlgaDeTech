@@ -28,10 +28,12 @@
          aset statis, bukan Supabase: dapat CDN, terversi di git,
          dan ikut cacheFirst sehingga datasheet terbaca saat luring.
    v19 = 10 genus rumput laut perairan Indonesia + kelompok alga
-         MERAH pada jalur foto HP, dengan kandidat genus berfoto. */
-const CACHE_VER   = 'algadetech-v19';
-const STATIC_VER  = 'algadetech-static-v19';
-const DYNAMIC_VER = 'algadetech-dynamic-v19';
+         MERAH pada jalur foto HP, dengan kandidat genus berfoto.
+   v20 = perbaiki River Health Score yang selalu 0 pada label
+         "Perlu Perhatian". */
+const CACHE_VER   = 'algadetech-v20';
+const STATIC_VER  = 'algadetech-static-v20';
+const DYNAMIC_VER = 'algadetech-dynamic-v20';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

@@ -143,6 +143,7 @@ node scripts/seed.js                        # butuh GOOGLE_APPLICATION_CREDENTIA
 ## Menjalankan uji
 
 ```bash
+node uji/skor.js                     # River Health Score: tidak runtuh ke nol
 node uji/koneksi-supabase.js         # periksa penyiapan Supabase ke server sungguhan
 node uji/unggah.js                   # perkecilan foto, Supabase Storage, pesan galat
 python3 ml/kalibrasi/kalibrasi.py    # analisis air: adegan sintetis + foto nyata

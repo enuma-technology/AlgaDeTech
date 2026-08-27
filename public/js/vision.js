@@ -1041,7 +1041,11 @@ const Vision = (() => {
       healthScore = waterHealth;
       source = 'air';
     }
-    if (eutrophicFlag) healthScore = Math.max(5, healthScore - 10);
+    /* Penanda eutrofikasi hanya boleh MENURUNKAN skor. `Math.max(5, ...)`
+       yang lama justru menaikkannya: sampel bermekar alga dengan skor 1
+       berubah jadi 5 — tanda pencemaran malah memperbaiki nilainya.
+       Lantainya disamakan dengan _waterHealthScore: 1, bukan 5. */
+    if (eutrophicFlag) healthScore = Math.max(1, Math.min(healthScore, healthScore - 10));
     healthScore = clamp(healthScore, 0, 100);
     const healthLabel = _healthLabel(healthScore);
 
@@ -1109,11 +1113,30 @@ const Vision = (() => {
      Helper internal
   ══════════════════════════════════════════════════════════════ */
   function _waterHealthScore(w) {
-    /* Air jernih & tanpa bloom = sehat */
-    let s = w.clarityScore;                 // 0..100 dasar kejernihan
-    s -= w.bloomRisk * 35;                   // penalti indikasi alga bloom
-    if (w.colorCast.startsWith('Gelap')) s -= 8;
-    return clamp(Math.round(s), 0, 100);
+    /* Air jernih & tanpa bloom = sehat.
+
+       Penalti DIKALIKAN, bukan dikurangkan. Versi sebelumnya memakai
+       `s -= bloomRisk * 35` lalu memotong di 0, dan itu menghancurkan
+       seluruh informasi di ujung buruk: begitu kejernihan turun di bawah
+       besar penaltinya, hasilnya selalu persis 0. Sungai yang agak
+       tercemar dan yang tercemar berat jadi tak terbedakan, dan label
+       "Perlu Perhatian" praktis SELALU menampilkan angka 0 — terlihat
+       seperti aplikasi yang rusak.
+
+       Terukur pada foto uji, sebelum → sesudah:
+         alga hijau mikroskop   0 → 1     bloom 0,91
+         sedimen coklat         0 → 5     kejernihan 5
+         baskom penuh alga      0 → 7     kejernihan 15, bloom 1,00
+         ember berkabut        17 → 18
+       Empat angka yang berbeda menggantikan tiga angka nol yang sama. */
+    let s = w.clarityScore * (1 - 0.55 * clamp(w.bloomRisk, 0, 1));
+    if (w.colorCast.startsWith('Gelap')) s *= 0.92;
+
+    /* Angka 0 disediakan KHUSUS untuk foto yang tidak bisa dibaca. Selama
+       analisisnya sah, skor terburuk adalah 1 — sehingga 0 di layar
+       selalu berarti "gagal membaca", bukan "hasil pengukurannya nol". */
+    const lantai = (w.quality && w.quality !== 'baik') ? 0 : 1;
+    return clamp(Math.round(s), lantai, 100);
   }
 
   function _ecoScore(h, richness, eutro) {
