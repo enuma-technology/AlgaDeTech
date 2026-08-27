@@ -3,7 +3,7 @@
 
    PENYIAPAN (sekali saja):
      1. Buat proyek di https://supabase.com  (paket gratis: ~1 GB).
-     2. Storage → New bucket → nama `sampel` → centang **Public bucket**.
+     2. Storage → New bucket → nama `sample` → centang **Public bucket**.
      3. Project Settings → API → salin **Project URL** (bentuknya
         `https://<ref>.supabase.co`, TANPA akhiran `/rest/v1`) dan kunci
         publik ke `supabaseConfig` di bawah. Kunci publik boleh format lama
@@ -23,7 +23,7 @@
 const supabaseConfig = {
   url:     "https://mlddprzzlskbhutddabk.supabase.co",   // Project URL saja, TANPA /rest/v1
   anonKey: "sb_publishable_Sw24AMoHyjjssUJ7tN5THA_6YTVF3AC",          // kunci "anon public", BUKAN "service_role"
-  bucket:  "sampel",
+  bucket:  "sample",
 };
 
 const SupaStorage = (() => {

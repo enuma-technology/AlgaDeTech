@@ -15,10 +15,11 @@
          bukan menyamar sebagai "belum ada data".
    v13 = foto sampel pindah ke Supabase Storage; SDK firebase-storage
          dilepas dari semua halaman (~30 KB per kunjungan).
-   v14 = URL Supabase dibetulkan + kebal terhadap akhiran /rest/v1. */
-const CACHE_VER   = 'algadetech-v14';
-const STATIC_VER  = 'algadetech-static-v14';
-const DYNAMIC_VER = 'algadetech-dynamic-v14';
+   v14 = URL Supabase dibetulkan + kebal terhadap akhiran /rest/v1.
+   v15 = nama bucket disesuaikan ke yang sebenarnya ada: "sample". */
+const CACHE_VER   = 'algadetech-v15';
+const STATIC_VER  = 'algadetech-static-v15';
+const DYNAMIC_VER = 'algadetech-dynamic-v15';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

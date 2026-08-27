@@ -13,7 +13,7 @@ menolak dengan pesan yang jelas — bukan gagal diam-diam.
 1. Daftar di <https://supabase.com> → **New project**.
    Pilih region terdekat (**Southeast Asia (Singapore)**).
 2. **Storage** → **New bucket**
-   - Name: `sampel`
+   - Name: `sample`
    - **Public bucket: aktif** ← wajib, agar foto bisa ditampilkan di riwayat
    - File size limit: `2 MB` (foto sudah diperkecil ke ~250 KB)
    - Allowed MIME types: `image/jpeg, image/png, image/webp`
@@ -26,7 +26,7 @@ menolak dengan pesan yang jelas — bukan gagal diam-diam.
 const supabaseConfig = {
   url:     "https://xxxxxxxx.supabase.co",   // Project URL
   anonKey: "eyJhbGciOi...",                  // kunci "anon public"
-  bucket:  "sampel",
+  bucket:  "sample",
 };
 ```
 
@@ -46,13 +46,13 @@ ada pada kebijakan RLS di bawah, sama seperti `apiKey` Firebase.
 -- sama seperti aturan `allow read: if true` di firestore.rules).
 create policy "foto sampel boleh dibaca publik"
   on storage.objects for select
-  using ( bucket_id = 'sampel' );
+  using ( bucket_id = 'sample' );
 
 -- Unggahan hanya boleh masuk ke folder samples/ dan hanya berupa gambar.
 create policy "unggah foto sampel"
   on storage.objects for insert
   with check (
-    bucket_id = 'sampel'
+    bucket_id = 'sample'
     and (storage.foldername(name))[1] = 'samples'
     and lower(right(name, 4)) in ('.jpg', 'jpeg', '.png', 'webp')
   );
@@ -61,10 +61,15 @@ create policy "unggah foto sampel"
 create policy "hapus foto sampel"
   on storage.objects for delete
   using (
-    bucket_id = 'sampel'
+    bucket_id = 'sample'
     and (storage.foldername(name))[1] = 'samples'
   );
 ```
+
+> Nama bucket di SQL harus **persis** sama dengan `bucket` di
+> `public/js/supabase.js`. Perhatikan bahwa bucket bernama `sample`
+> (ejaan Inggris) sedangkan FOLDER di dalamnya bernama `samples` — beda
+> satu huruf, dan keduanya memang begitu.
 
 ## Batas kejujuran yang perlu diketahui
 
