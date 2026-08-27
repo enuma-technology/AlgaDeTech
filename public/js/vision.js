@@ -87,6 +87,8 @@ const Vision = (() => {
     mAlgaSeen:   0.004,                     // cakupan minimum → "alga terlihat"
     mBandMid:    0.55,                      // batas pita 5–60 vs 61–100
     mSeeLo:      0.012, mSeeHi:  0.030,     // tekstur air: cadangan tanpa acuan warna
+    mMerahGB:   -0.02,                      // (G−B)/L di bawah ini → merah, bukan coklat
+    mBentukHalus: 0.06, mBentukKasar: 0.16, // tekstur → lembaran | bercabang | benang
     mAlgaBlok:   0.85,                      // alga menutupi → air tak lagi terlihat
   };
 
@@ -586,12 +588,44 @@ const Vision = (() => {
     else                          turbidity = 'Sangat Keruh';
 
     /* Jenis alga yang paling menonjol, untuk keterangan di layar. */
-    let sHijau = 0, sCoklat = 0;
+    /* ── Kelompok & bentuk alga makro ──────────────────────────
+       Rumput laut TERLIHAT MATA TELANJANG (cm–meter), berbeda dari
+       mikroalga yang 5–50 µm. Jadi dari foto HP kelompoknya memang bisa
+       ditebak — yang TIDAK bisa adalah nama spesiesnya.
+
+       Merah dipisahkan dari coklat lewat kanal biru: pigmen fikoeritrin
+       memantulkan merah dan menyerap hijau, sehingga R jauh di atas G
+       DAN di atas B. Sedimen dan alga coklat justru masih menyisakan G
+       di atas B. */
+    let sHijau = 0, sCoklat = 0, sMerah = 0;
     for (let p = 0; p < n; p++) {
       if (!alga[p]) continue;
-      if (grn[p] < -CAL.mBrnGR) sCoklat++; else sHijau++;
+      const i = p * 4;
+      const R = data[i], G = data[i + 1], B = data[i + 2];
+      const ln = Math.max(lum[p], 20);
+      if (grn[p] >= -CAL.mBrnGR)              sHijau++;
+      else if ((G - B) / ln < CAL.mMerahGB)   sMerah++;    // G tak unggul atas B → merah
+      else                                     sCoklat++;
     }
-    const algaeType = !algaeSeen ? null : (sCoklat > sHijau ? 'coklat' : 'hijau');
+    let algaeType = null;
+    if (algaeSeen) {
+      const maks = Math.max(sHijau, sCoklat, sMerah);
+      algaeType = maks === sHijau ? 'hijau' : (maks === sCoklat ? 'coklat' : 'merah');
+    }
+
+    /* Bentuk kasar dari tekstur wilayah beralga. Ini SAJA tidak cukup
+       untuk memastikan genus — Sargassum dan Turbinaria sama-sama
+       bercabang — jadi hasilnya dipakai untuk MENYARANKAN kandidat,
+       bukan memutuskan. */
+    let algaeShape = null;
+    if (algaeSeen) {
+      let jml = 0, sum = 0;
+      for (let p = 0; p < n; p++) if (alga[p]) { sum += tex[p]; jml++; }
+      const texAlga = jml ? sum / jml : 0;
+      algaeShape = texAlga < CAL.mBentukHalus ? 'lembaran'
+                 : texAlga > CAL.mBentukKasar ? 'benang'
+                 : 'bercabang';
+    }
 
     const bloomRisk = clamp(algaeRatio, 0, 1);
     const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
@@ -628,6 +662,7 @@ const Vision = (() => {
     let colorCast = 'Netral';
     if      (algaeType === 'hijau'  && algaeLevel >= 20) colorCast = 'Kehijauan (indikasi alga)';
     else if (algaeType === 'coklat' && algaeLevel >= 20) colorCast = 'Kecoklatan (alga/diatom)';
+    else if (algaeType === 'merah'  && algaeLevel >= 20) colorCast = 'Kemerahan (alga merah)';
     /* Sedimen hanya masuk akal bila airnya memang TIDAK jernih. */
     else if (clarityScore < 60 && aR > aB + 18)          colorCast = 'Kecoklatan (sedimen)';
     else if (brightness < 0.28 && clarityScore < 60)      colorCast = 'Gelap/pekat';
@@ -644,7 +679,7 @@ const Vision = (() => {
       mode: 'makro',
       particleLoad: 0,
       granularity:  0,
-      algaeSeen, algaeLevel, algaeType,
+      algaeSeen, algaeLevel, algaeType, algaeShape,
       algaeCover: +algaeCover.toFixed(4),
       algaeRatio: +algaeRatio.toFixed(3),
       quality, qualityNote,
@@ -1010,6 +1045,28 @@ const Vision = (() => {
     healthScore = clamp(healthScore, 0, 100);
     const healthLabel = _healthLabel(healthScore);
 
+    /* ── Kandidat rumput laut (mode makro) ───────────────────────
+       Rumput laut terlihat mata telanjang, jadi kelompoknya (hijau /
+       coklat / merah) memang bisa ditebak dari foto HP. Nama genusnya
+       TIDAK bisa dipastikan begitu — Sargassum dan Turbinaria sama-sama
+       bercabang coklat. Jadi yang diberikan adalah DAFTAR KANDIDAT untuk
+       dicocokkan sendiri oleh pengguna dengan foto acuannya, bukan satu
+       jawaban yang berlagak pasti. */
+    let macroCandidates = [];
+    if (water.mode === 'makro' && water.algaeSeen && speciesDB) {
+      const kelompok = { hijau: 'Alga Hijau', coklat: 'Alga Coklat', merah: 'Alga Merah' }[water.algaeType];
+      macroCandidates = speciesDB
+        .filter(s => s.skala === 'makro' && s.kelompok === kelompok)
+        .map(s => ({
+          ...s,
+          /* Bentuk yang cocok naik ke atas, tapi yang tidak cocok tetap
+             ditampilkan — tebakan bentuk dari satu foto sering meleset. */
+          _cocok: _bentukCocok(s.bentuk, water.algaeShape) ? 1 : 0,
+        }))
+        .sort((a, b) => b._cocok - a._cocok)
+        .slice(0, 4);
+    }
+
     /* ── Deskripsi spesies dari Firestore ───────────────────────── */
     const descriptions = {};
     if (hasSpecies && speciesDB) {
@@ -1041,6 +1098,8 @@ const Vision = (() => {
       totalDetected: hasSpecies ? detection.totalDetected : 0,
       // 3) Deskripsi
       descriptions,
+      // Kandidat rumput laut untuk foto air langsung
+      macroCandidates,
       // Analisis air (selalu ada)
       water,
     };
@@ -1073,6 +1132,21 @@ const Vision = (() => {
     if (s >= 60) return 'Sedang';
     if (s >= 40) return 'Kurang Baik';
     return 'Perlu Perhatian';
+  }
+
+  /* Bentuk yang terbaca dari foto dipetakan longgar ke bentuk datasheet:
+     satu foto tidak cukup untuk membedakan pita bercabang dari semak
+     bercabang, jadi keduanya dianggap cocok. */
+  const _BENTUK_MIRIP = {
+    lembaran:   ['lembaran', 'kipas'],
+    benang:     ['benang'],
+    /* Halimeda (ruas berkapur) ikut di sini, bukan di "benang":
+       rangkaian ruasnya bercabang, bukan berbentuk benang halus. */
+    bercabang:  ['bercabang', 'pita-bercabang', 'silindris', 'ruas-berkapur'],
+  };
+  function _bentukCocok(bentukDatasheet, bentukTerbaca) {
+    if (!bentukTerbaca) return false;
+    return (_BENTUK_MIRIP[bentukTerbaca] || []).includes(bentukDatasheet);
   }
 
   function _genusOf(name) {

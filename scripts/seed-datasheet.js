@@ -15,7 +15,20 @@
 
 const fs = require('fs'), path = require('path');
 const { accessToken } = require('./_token.js');
-const { DATASHEET }   = require('./datasheet-alga.js');
+const { DATASHEET }       = require('./datasheet-alga.js');
+const { DATASHEET_MAKRO } = require('./datasheet-makro.js');
+
+/* `skala` menentukan alat yang sanggup melihatnya, dan itu memutuskan
+   genus mana yang boleh muncul di jalur foto HP:
+     mikro  5-50 µm   hanya lewat foldscope/mikroskop
+     makro  cm-meter  terlihat mata telanjang, jadi bisa dari foto HP
+   Chlorella (2-10 µm) tidak akan pernah dikenali dari foto HP, betapa
+   pun bagus kameranya — pemisahan ini yang mencegah aplikasi menjanjikan
+   sesuatu yang mustahil secara fisika. */
+const SEMUA = [
+  ...DATASHEET.map(d => ({ ...d, skala: 'mikro' })),
+  ...DATASHEET_MAKRO,
+];
 
 /* Kredit foto dari scripts/panen-foto.js. Lisensi CC BY dan CC BY-SA
    MEWAJIBKAN atribusi, jadi nama pembuat, lisensi, dan tautan sumbernya
@@ -78,11 +91,11 @@ async function main() {
 
   console.log(TULIS ? '── MENULIS ke Firestore ───────────────────'
                     : '── PRATINJAU (tidak menulis apa pun) ──────');
-  console.log(`   ${DATASHEET.length} datasheet · ${DIPENSIUNKAN.length} dokumen dipensiunkan\n`);
+  console.log(`   ${SEMUA.length} datasheet · ${DIPENSIUNKAN.length} dokumen dipensiunkan\n`);
 
   let tulis = 0, gagal = 0;
 
-  for (const d of DATASHEET) {
+  for (const d of SEMUA) {
     const { id, ...isi } = d;
     const fields = {};
     for (const [k, v] of Object.entries(isi)) fields[k] = nilai(v);

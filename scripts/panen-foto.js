@@ -20,7 +20,11 @@
    ================================================================ */
 
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const { DATASHEET } = require('./datasheet-alga.js');
+const { DATASHEET }       = require('./datasheet-alga.js');
+const { DATASHEET_MAKRO } = require('./datasheet-makro.js');
+/* Mikro dan makro dipanen bersama: prosedurnya sama persis, dan
+   memisahkannya hanya akan menduplikasi kode penyaring lisensi. */
+const SEMUA = [...DATASHEET, ...DATASHEET_MAKRO];
 
 module.exports = {};
 
@@ -64,18 +68,61 @@ async function ambil(url, coba = 6) {
    dialihkan ke Arthrospira: datasheet-nya justru menjelaskan keduanya genus
    BERBEDA, jadi memakai foto Arthrospira akan membantah tulisannya sendiri. */
 const ALIAS = {
+  /* Category:Ulva hanya berisi satu pelat botani; genusnya ada di
+     Category:Ulva (genus) — nama berbeda karena Ulva juga nama lain. */
+  Ulva:       ['Ulva lactuca', 'Ulva intestinalis', 'Ulva (genus)'],
+  /* JEBAKAN NAMA KEMBAR: ada DUA genus bernama Turbinaria — alga coklat
+     dan KARANG BATU. Category:Turbinaria berisi karangnya, sehingga
+     panenan pertama memasang foto karang sebagai contoh alga coklat.
+     Diarahkan ke spesies alganya, yang juga umum di Indonesia. */
+  Turbinaria: ['Turbinaria ornata', 'Turbinaria conoides'],
+  /* Jenis yang dikenal di Indonesia sebagai latoh / anggur laut. */
+  Caulerpa:   ['Caulerpa lentillifera', 'Caulerpa racemosa', 'Caulerpa'],
+  Kappaphycus:['Kappaphycus alvarezii'],
+  Dictyota:   ['Dictyota dichotoma', 'Dictyota'],
   Spirulina:  ['Spirulina (genus)', 'Spirulina'],
   Cyclotella: ['Cyclotella', 'Cyclotella meneghiniana'],
   Pinnularia: ['Pinnularia', 'Pinnularia viridis'],
   Anabaena:   ['Anabaena', 'Dolichospermum'],
 };
 
+/* Commons menyusun rumput laut di SUBKATEGORI per spesies, bukan langsung
+   di kategori genus: Category:Ulva hanya berisi Category:Ulva lactuca dan
+   kerabatnya, tanpa satu berkas pun. Tanpa menelusuri ke dalamnya, Ulva —
+   rumput laut hijau paling umum — dilaporkan "tidak ada foto berlisensi
+   bebas", kesimpulan yang jelas salah. */
+/* Subkategori yang isinya bukan foto organisme hidup: lembar herbarium
+   kering, pelat buku, hidangan, dan berkas tak teridentifikasi. */
+const SUB_BURUK = /herbarium|specimen|as food|illustration|book|plate|unidentified|taxonomy|stamps|logo/i;
+
+async function _subkategori(kat, maks = 14) {
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json'
+    + `&list=categorymembers&cmtitle=Category:${encodeURIComponent(kat)}`
+    + `&cmtype=subcat&cmlimit=${maks}`;
+  const j = await (await ambil(url)).json();
+  return ((j.query || {}).categorymembers || [])
+    .map(c => c.title.replace(/^Category:/, ''))
+    .filter(n => !SUB_BURUK.test(n));
+}
+
 async function kandidat(genus) {
+  const kumpul = [];
   for (const kat of (ALIAS[genus] || [genus])) {
-    const hasil = await _kategori(kat);
-    if (hasil.length) return hasil;
+    kumpul.push(...await _kategori(kat));
+    if (kumpul.length >= 12) break;
+
+    /* Kurang dari selusin: turun ke subkategori spesiesnya. */
+    for (const sub of await _subkategori(kat)) {
+      await tidur(300);
+      kumpul.push(...await _kategori(sub));
+      if (kumpul.length >= 20) break;
+    }
+    if (kumpul.length) break;
   }
-  return [];
+  /* Satu berkas bisa muncul di beberapa subkategori. */
+  const unik = new Map();
+  for (const c of kumpul) if (!unik.has(c.judul)) unik.set(c.judul, c);
+  return [...unik.values()].sort((a, b) => b.nilai - a.nilai);
 }
 
 async function _kategori(genus) {
@@ -114,6 +161,13 @@ async function _kategori(genus) {
     if (/micro|mikro|light|LM|400x|1000x/i.test(c.judul)) n += 2;
     /* Pindaian buku tua sering berupa banyak gambar dalam satu lembar. */
     if (/plate|tafel|figure|fig\.|Haeckel|Meyers|contribution to the history/i.test(c.judul)) n -= 4;
+    /* Pelat botani abad ke-19: gambar tangan, bukan foto. */
+    /* Pelat botani abad ke-19 dan pindaian buku: gambar tangan, bukan foto. */
+    if (/ 1[6-9]\d\d[.\s]|in (Turner|Agardh|Greville|Akenasy|Harvey|Kuetzing|Kützing)|as Fucus |Flora Danica|herbarium|Naturalis Biodiversity|manual of the|botany for students|Life Cycle/i.test(c.judul)) n -= 8;
+    /* Peta, bagan, dan grafik. */
+    if (/chart|map|belt|graph|diagram|distribution/i.test(c.judul)) n -= 6;
+    /* Spesimen berpenyakit atau rusak menyesatkan untuk pengenalan bentuk. */
+    if (/disease|ice-ice|bleach|dead|dried/i.test(c.judul)) n -= 5;
     const rasio = c.lebar / c.tinggi;
     if (rasio > 0.6 && rasio < 2.2) n += 2;      // bukan lembaran memanjang
     if (c.lebar >= 600) n += 1;
@@ -138,6 +192,27 @@ async function _kategori(genus) {
      Oscillatoria kandidat teratas kontrasnya terlalu rendah; diganti yang
                   memperlihatkan susunan cakram pipih dengan jelas. */
 const PILIHAN = {
+  /* ── alga makro ──────────────────────────────────────────────
+     m_turbinaria  panenan pertama memasang foto KARANG Turbinaria —
+                   ada dua genus bernama sama. Diganti alga aslinya, yang
+                   di tangan sehingga bentuk gasing dan skalanya terlihat.
+     m_caulerpa    diganti Caulerpa lentillifera: itu jenis yang dikenal
+                   di Indonesia sebagai latoh/anggur laut, dan bulirnya
+                   yang khas terlihat jelas.
+     m_kappaphycus panenan pertama akuarium, lalu spesimen BERPENYAKIT
+                   (ice-ice) — keduanya menyesatkan untuk pengenalan.
+     m_dictyota    diganti spesimen yang memperlihatkan percabangan
+                   dua-dua, ciri pemastiannya.
+     m_padina      diganti yang warnanya khas Padina; kandidat lain
+                   berkilau biru-hijau iridesen sehingga tidak terbaca
+                   sebagai alga coklat.                                */
+  m_turbinaria:   'Turbinaria ornata Hawaii.jpg',
+  m_caulerpa:     'Caulerpa lentillifera - National Museum of Nature and Science, Tokyo - DSC06909.JPG',
+  m_kappaphycus:  "Kappaphycus alvarezii in the St. Martin's Island.jpg",
+  m_dictyota:     'Dictyota dichotoma - National Museum of Nature and Science, Tokyo - DSC06915.JPG',
+  m_padina:       'Padina boryana.JPG',
+
+  /* ── alga mikro ────────────────────────────────────────────── */
   g_microcystis:  'Algae, Microcystis (8741972050).jpg',
   g_spirogyra:    'Spirogyra conjugation stages.jpg',
   g_spirulina:    'Spirulina subsalsa.jpeg',
@@ -178,7 +253,7 @@ if (iKandidat > -1) {
     console.log(`\n${l.length} kandidat berlisensi bebas untuk ${g}:\n`);
     l.slice(0, 12).forEach((c, i) => console.log(
       `  ${String(i).padStart(2)}. n=${String(c.nilai).padStart(3)}  ` +
-      `${c.lisensi.padEnd(16)} ${String(c.lebar)}x${c.tinggi}  ${c.judul.slice(0, 58)}`));
+      `${c.lisensi.padEnd(16)} ${String(c.lebar)}x${c.tinggi}\n      ${c.judul}`));
     console.log();
   }).catch(e => { console.error(e.message); process.exit(1); });
   return;
@@ -189,7 +264,7 @@ if (iKandidat > -1) {
   const kredit = {};
   let ada = 0, kosong = [];
 
-  for (const d of DATASHEET) {
+  for (const d of SEMUA) {
     const genus = d.name.split(' ')[0].replace('/', '').trim();
     await tidur(700);                    // sopan terhadap server Commons
     let list = [];
@@ -230,7 +305,7 @@ im.save(${JSON.stringify(path.join(KELUAR, nama))}, 'WEBP', quality=80, method=6
   }
 
   if (UNDUH) fs.writeFileSync(META, JSON.stringify(kredit, null, 2) + '\n');
-  console.log(`\n  ${ada}/${DATASHEET.length} genus dapat foto berlisensi bebas`);
+  console.log(`\n  ${ada}/${SEMUA.length} genus dapat foto berlisensi bebas`);
   if (kosong.length) console.log(`  tanpa foto: ${kosong.join(', ')}`);
   if (!UNDUH) console.log('\n  Ini pratinjau. Jalankan dengan --unduh untuk mengambil berkasnya.');
 })();

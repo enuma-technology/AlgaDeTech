@@ -318,7 +318,8 @@ function renderSpecies() {
   let spp = SPECIES_DB;
   if (searchQ) {
     const q = searchQ;
-    spp = spp.filter(s => [s.name, s.klass, s.namaLokal, s.kelompok, s.ciri]
+    spp = spp.filter(s => [s.name, s.klass, s.namaLokal, s.kelompok, s.ciri,
+                           s.divisi, s.bentuk, s.manfaat]
       .some(v => (v || '').toLowerCase().includes(q)));
   }
   if (!spp.length) {
@@ -339,8 +340,8 @@ function renderSpecies() {
     <div class="sp-item rip" onclick="navigate('article.html?species=${s.id}')">
       ${muka}
       <div style="flex:1">
-        <div class="sp-info-name">${s.name}</div>
-        <div class="sp-info-class">${sub}${s.ukuranUm ? ' · ' + s.ukuranUm : ''}</div>
+        <div class="sp-info-name">${s.name}${s.namaLokal ? ` <span style="font-weight:400;color:var(--muted)">· ${s.namaLokal}</span>` : ''}</div>
+        <div class="sp-info-class">${s.skala === 'makro' ? '👁 terlihat mata telanjang' : '🔬 butuh mikroskop'} · ${sub}${s.ukuranUm ? ' · ' + s.ukuranUm : ''}</div>
       </div>
       <span class="sp-status ${tag}">${s.status || s.indicator || ''}</span>
     </div>`;

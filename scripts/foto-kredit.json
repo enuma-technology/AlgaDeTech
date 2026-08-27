@@ -138,5 +138,75 @@
     "pembuat": "Kristian Peters http://www.korseby.net/outer/flora/algae/index.html",
     "lisensi": "CC BY-SA 3.0",
     "sumber": "https://commons.wikimedia.org/wiki/File:Spirulina_subsalsa.jpeg"
+  },
+  "m_ulva": {
+    "berkas": "img/species/m_ulva.webp",
+    "judul": "Broadstairs - Ulva lactuca 1.jpg",
+    "pembuat": "Emőke Dénes",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Broadstairs_-_Ulva_lactuca_1.jpg"
+  },
+  "m_caulerpa": {
+    "berkas": "img/species/m_caulerpa.webp",
+    "judul": "Caulerpa lentillifera - National Museum of Nature and Science, Tokyo - DSC06909.JPG",
+    "pembuat": "Daderot",
+    "lisensi": "CC0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Caulerpa_lentillifera_-_National_Museum_of_Nature_and_Science,_Tokyo_-_DSC06909.JPG"
+  },
+  "m_halimeda": {
+    "berkas": "img/species/m_halimeda.webp",
+    "judul": "Halimeda sp.jpg",
+    "pembuat": "Vardhan Patankar",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Halimeda_sp.jpg"
+  },
+  "m_cladophora": {
+    "berkas": "img/species/m_cladophora.webp",
+    "judul": "Cladophora sp. - Cagliari, Italy 2024-03-31.jpg",
+    "pembuat": "Ryan Hodnett",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Cladophora_sp._-_Cagliari,_Italy_2024-03-31.jpg"
+  },
+  "m_sargassum": {
+    "berkas": "img/species/m_sargassum.webp",
+    "judul": "Handful of Sargassum (oceanos2024loiacono-1740).jpg",
+    "pembuat": "NASA/Milan Loiacono",
+    "lisensi": "Public domain",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Handful_of_Sargassum_(oceanos2024loiacono-1740).jpg"
+  },
+  "m_padina": {
+    "berkas": "img/species/m_padina.webp",
+    "judul": "Padina boryana.JPG",
+    "pembuat": "Philippe Bourjon",
+    "lisensi": "CC BY-SA 3.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Padina_boryana.JPG"
+  },
+  "m_turbinaria": {
+    "berkas": "img/species/m_turbinaria.webp",
+    "judul": "Turbinaria ornata Hawaii.jpg",
+    "pembuat": "Narrissa Spies",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Turbinaria_ornata_Hawaii.jpg"
+  },
+  "m_dictyota": {
+    "berkas": "img/species/m_dictyota.webp",
+    "judul": "Dictyota dichotoma - National Museum of Nature and Science, Tokyo - DSC06915.JPG",
+    "pembuat": "Daderot",
+    "lisensi": "CC0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Dictyota_dichotoma_-_National_Museum_of_Nature_and_Science,_Tokyo_-_DSC06915.JPG"
+  },
+  "m_gracilaria": {
+    "berkas": "img/species/m_gracilaria.webp",
+    "judul": "Red algae (Gracilaria sp.) (48737220543).jpg",
+    "pembuat": "Rickard Zerpe",
+    "lisensi": "CC BY 2.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Red_algae_(Gracilaria_sp.)_(48737220543).jpg"
+  },
+  "m_kappaphycus": {
+    "berkas": "img/species/m_kappaphycus.webp",
+    "judul": "Kappaphycus alvarezii in the St. Martin's Island.jpg",
+    "pembuat": "Md. Simul Bhuyan",
+    "lisensi": "CC BY-SA 4.0",
+    "sumber": "https://commons.wikimedia.org/wiki/File:Kappaphycus_alvarezii_in_the_St._Martin%27s_Island.jpg"
   }
 }

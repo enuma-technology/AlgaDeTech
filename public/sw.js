@@ -26,10 +26,12 @@
    v18 = foto contoh 20 genus di datasheet (Wikimedia Commons,
          lisensi bebas, ~620 KB). Dilayani Firebase Hosting sebagai
          aset statis, bukan Supabase: dapat CDN, terversi di git,
-         dan ikut cacheFirst sehingga datasheet terbaca saat luring. */
-const CACHE_VER   = 'algadetech-v18';
-const STATIC_VER  = 'algadetech-static-v18';
-const DYNAMIC_VER = 'algadetech-dynamic-v18';
+         dan ikut cacheFirst sehingga datasheet terbaca saat luring.
+   v19 = 10 genus rumput laut perairan Indonesia + kelompok alga
+         MERAH pada jalur foto HP, dengan kandidat genus berfoto. */
+const CACHE_VER   = 'algadetech-v19';
+const STATIC_VER  = 'algadetech-static-v19';
+const DYNAMIC_VER = 'algadetech-dynamic-v19';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

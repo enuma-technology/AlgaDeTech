@@ -948,6 +948,24 @@ function renderResults(r) {
         ${d?.desc ? `<div class="sp-desc">${d.desc}</div>` : ''}
       </div>`;
     }).join('');
+  } else if (r.macroCandidates?.length) {
+    /* Rumput laut: kelompoknya terbaca dari foto, genusnya tidak. Yang
+       disajikan adalah kandidat berikut fotonya supaya pengguna bisa
+       membandingkan sendiri — jauh lebih jujur daripada menyebut satu
+       nama seolah-olah pasti. */
+    note.style.display = 'block';
+    document.getElementById('sp-count').textContent =
+      `${r.macroCandidates.length} kandidat`;
+    grid.innerHTML = r.macroCandidates.map((s, i) => `
+      <div class="species-card rip" onclick="navigate('article.html?species=${s.id}')">
+        <span class="sp-indicator ${_indColorRaw(s.indicator)}"></span>
+        ${s.foto ? `<img src="${s.foto}" alt="${s.name}" loading="lazy"
+             style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-sm);margin-bottom:8px"/>` : ''}
+        <div class="sp-name">${s.name}</div>
+        <div class="sp-genus">${s.namaLokal || ''} · ${s.ukuranUm || ''}</div>
+        <div class="sp-conf">${i === 0 && s._cocok ? '★ paling mendekati bentuknya' : 'kandidat lain'}</div>
+        ${s.ciri ? `<div class="sp-desc"><b>Ciri:</b> ${s.ciri}</div>` : ''}
+      </div>`).join('');
   } else {
     /* Mode analisis air — model deteksi spesies belum tersedia */
     grid.innerHTML = '';
@@ -956,11 +974,15 @@ function renderResults(r) {
       ? `💧 <b>Mode Foto Air Langsung</b><br/>
          ${r.water.algaeSeen
             ? `Tingkat alga <b>${r.water.algaeLevel}</b> dari 100 —
-               ${_pitaAlga(r.water.algaeLevel).toLowerCase()}${
-                 r.water.algaeType ? `, condong <b>${r.water.algaeType}</b>` : ''}. `
+               ${_pitaAlga(r.water.algaeLevel).toLowerCase()}, kelompok
+               <b>${_namaKelompok(r.water.algaeType)}</b>${
+                 r.water.algaeShape ? `, bentuk <b>${r.water.algaeShape}</b>` : ''}. `
             : 'Tidak terdeteksi alga pada foto ini (tingkat 0). '}
-         Nama spesies tidak bisa ditentukan dari foto jarak jauh — ambil sampel
-         lewat <b>foldscope</b> untuk itu.`
+         ${r.macroCandidates?.length
+            ? 'Cocokkan sendiri dengan foto acuan di bawah — dari satu foto, ' +
+              'kelompoknya bisa ditebak tapi <b>genusnya belum pasti</b>.'
+            : 'Mikroalga tidak bisa dikenali dari foto jarak jauh — ambil sampel ' +
+              'lewat <b>foldscope</b> untuk itu.'}`
       : `🔬 <b>Mode Analisis Kualitas Air</b><br/>
          Skor kesehatan dihitung dari kekeruhan, warna air, dan indikasi alga pada foto.
          Deteksi <b>spesies mikroalga</b> otomatis aktif setelah model AI (YOLOv8) diunggah ke aplikasi.`;
@@ -1029,6 +1051,19 @@ function _mockResult(loc) {
 }
 /* Pita tingkat alga sesuai skala yang diminta:
    0 = tidak ada · 5–60 = ada sebagian · 61–100 = menutupi airnya. */
+function _namaKelompok(t) {
+  return { hijau: 'Alga Hijau (Chlorophyta)',
+           coklat: 'Alga Coklat (Phaeophyceae)',
+           merah: 'Alga Merah (Rhodophyta)' }[t] || '—';
+}
+
+/* _indColor() menerima nama spesies; kandidat makro sudah membawa nilai
+   indikatornya langsung. */
+function _indColorRaw(ind) {
+  return { bersih: 'ind-good', ringan: 'ind-good', sedang: 'ind-warn',
+           berat: 'ind-bad', eutrofik: 'ind-bad' }[ind] || 'ind-warn';
+}
+
 function _pitaAlga(level) {
   if (!level)      return 'Tidak Ada Alga';
   if (level <= 60) return 'Alga Sebagian';

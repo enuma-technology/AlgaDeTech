@@ -42,15 +42,28 @@ function kelasModel() {
     return { id: d.name.split('/').pop(), ...f };
   });
   /* Sama seperti DB.getSpeciesList(): dokumen pensiunan disaring. */
-  const db = semua.filter(s => s.relevan !== false);
+  const semuaAktif = semua.filter(s => s.relevan !== false);
+  /* Kelas model hanya berlaku untuk mikroalga; rumput laut tidak pernah
+     keluar dari model YOLO yang dilatih atas citra mikroskop. */
+  const db    = semuaAktif.filter(s => s.skala !== 'makro');
+  const makro = semuaAktif.filter(s => s.skala === 'makro');
 
   let gagal = 0;
   const cek = (t, ok, d = '') => { console.log(`  ${ok ? 'OK  ' : 'GAGAL'} ${t}${d ? '  ' + d : ''}`); if (!ok) gagal++; };
 
   console.log('── Cakupan datasheet ──────────────────────────────');
-  console.log(`  ${docs.length} dokumen · ${db.length} aktif · ${semua.length - db.length} dipensiunkan`);
+  console.log(`  ${docs.length} dokumen · ${semuaAktif.length} aktif ` +
+              `(${db.length} mikro + ${makro.length} makro) · ` +
+              `${semua.length - semuaAktif.length} dipensiunkan`);
   cek(`${kelas.length} kelas model`, kelas.length === 20, `${kelas.length}`);
-  cek('20 datasheet aktif', db.length === 20, `${db.length}`);
+  cek('20 datasheet mikro aktif', db.length === 20, `${db.length}`);
+  cek('10 datasheet makro aktif', makro.length === 10, `${makro.length}`);
+  /* Chlorella 2-10 µm tidak akan pernah terlihat di foto HP. Uji ini
+     mencegah mikroalga bocor ke daftar kandidat foto langsung. */
+  cek('tidak ada mikroalga bertanda makro',
+      !makro.some(s => /Chlorella|Euglena|Navicula|Microcystis/i.test(s.name || '')));
+  const kelompokMakro = [...new Set(makro.map(s => s.kelompok))].sort();
+  cek('tiga kelompok warna terwakili', kelompokMakro.length === 3, kelompokMakro.join(', '));
 
   console.log('\n── Setiap kelas model menemukan datasheet ─────────');
   const wajib = ['ciri', 'ukuranUm', 'arti', 'risiko', 'kelompok', 'habitat', 'sumber'];
@@ -77,7 +90,7 @@ function kelasModel() {
      berlisensi lain masuk, uji ini yang menghentikannya. */
   const BEBAS = [/^cc0/i, /^public domain/i, /^cc by/i, /no restrictions/i];
   let tanpaFoto = 0, totalKb = 0;
-  for (const s of db) {
+  for (const s of semuaAktif) {
     const masalah = [];
     if (!s.foto) masalah.push('tidak ada foto');
     else {
@@ -91,13 +104,27 @@ function kelasModel() {
     }
     if (masalah.length) { cek(s.id, false, masalah.join('; ')); tanpaFoto++; }
   }
-  if (!tanpaFoto) cek(`${db.length} foto lengkap & sah`, true, `total ${Math.round(totalKb)} KB`);
+  if (!tanpaFoto) cek(`${semuaAktif.length} foto lengkap & sah`, true, `total ${Math.round(totalKb)} KB`);
 
   console.log('\n── Sianobakteri toksik memuat peringatan ──────────');
   for (const id of ['g_microcystis', 'g_anabaena', 'g_oscillatoria']) {
     const s = db.find(x => x.id === id);
     cek(id, !!s && /racun|mikrosistin|anatoksin/i.test(s.risiko || ''));
   }
+
+  console.log('\n── Kandidat rumput laut dari foto HP ──────────────');
+  /* Meniru buildResult(): kelompok warna yang terbaca dari foto harus
+     memberi kandidat yang benar, dan TIDAK BOLEH memasukkan mikroalga. */
+  for (const [tipe, kelompok] of [['hijau', 'Alga Hijau'], ['coklat', 'Alga Coklat'],
+                                  ['merah', 'Alga Merah']]) {
+    const kand = makro.filter(s => s.kelompok === kelompok);
+    cek(`${tipe.padEnd(7)} -> ${kand.length} kandidat`,
+        kand.length > 0 && kand.every(s => s.skala === 'makro'),
+        kand.map(s => s.name.split(' ')[0]).join(', '));
+  }
+  /* Bentuk harus terisi, karena dipakai untuk mengurutkan kandidat. */
+  cek('semua makro punya bentuk', makro.every(s => s.bentuk),
+      [...new Set(makro.map(s => s.bentuk))].join(', '));
 
   console.log(gagal ? `\n  ${gagal} GAGAL` : '\n  SEMUA LULUS');
   process.exit(gagal ? 1 : 0);

@@ -121,13 +121,15 @@ function kelasTerpakai(file) {
   const l = L.buat({ getSpeciesList: async () => db });
   await l.muatSpecies();
   const daftar = L.DOM['species-list'] || '';
-  cek('20 baris dirender', (daftar.match(/class="sp-item/g) || []).length === 20,
-      `${(daftar.match(/class="sp-item/g) || []).length}`);
+  const nBaris = (daftar.match(/class="sp-item/g) || []).length;
+  cek('30 baris dirender (20 mikro + 10 makro)', nBaris === 30, `${nBaris}`);
+  cek('skala dibedakan di daftar',
+      /butuh mikroskop/.test(daftar) && /terlihat mata telanjang/.test(daftar));
   cek('menuju halaman datasheet, bukan pencarian teks',
       daftar.includes('article.html?species=g_'));
   cek('menampilkan kelompok & ukuran', /Diatom/.test(daftar) && /µm/.test(daftar));
-  cek('20 foto kecil dipakai, bukan emoji',
-      (daftar.match(/<img class="sp-avatar"/g) || []).length === 20);
+  cek('30 foto kecil dipakai, bukan emoji',
+      (daftar.match(/<img class="sp-avatar"/g) || []).length === 30);
 
   console.log('\n── Kelas CSS dipakai tapi tidak terdefinisi ───────');
   /* Kelas yang memang diberikan lewat JS di luar atribut class, atau
