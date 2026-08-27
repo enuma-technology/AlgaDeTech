@@ -37,7 +37,7 @@ const cek = (nama, syarat, detail = '') => {
   if (!syarat) gagal++;
 };
 
-(async () => {
+async function ujiPerkecilan() {
   console.log('── _perkecilFoto ──────────────────────────────────');
 
   let M = bangun();
@@ -84,6 +84,77 @@ const cek = (nama, syarat, detail = '') => {
   cek('luring didahulukan atas kode apa pun',
       M.pesanGalat({ code: 'storage/unauthorized' }).includes('Tidak ada koneksi'));
 
-  console.log(gagal ? `\n  ${gagal} GAGAL` : '\n  SEMUA LULUS');
-  process.exit(gagal ? 1 : 0);
+  return gagal;
+}
+
+/* ── SupaStorage: URL, pemetaan galat, dan penjaga konfigurasi ────── */
+async function ujiSupabase() {
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'supabase.js'), 'utf8');
+  const buat = (cfg, respon) => {
+    const stub = `
+      const fetch = ${respon};
+      const window = undefined;
+    `;
+    const body = SRC.replace(/^const supabaseConfig = \{[\s\S]*?\};/m,
+      `const supabaseConfig = ${JSON.stringify(cfg)};`)
+      .replace(/if \(typeof window[\s\S]*$/, '');
+    return new Function(stub + body + '; return SupaStorage;')();
+  };
+  const OK  = { url: 'https://abc.supabase.co', anonKey: 'kunci', bucket: 'sampel' };
+  const res = (status, body) => `() => Promise.resolve({ ok: ${status < 300}, status: ${status},
+      json: () => Promise.resolve(${JSON.stringify(body || {})}) })`;
+
+  let gagal2 = 0;
+  const cek2 = (nama, syarat, detail='') => {
+    console.log(`  ${syarat ? 'OK  ' : 'GAGAL'} ${nama}${detail ? '  ' + detail : ''}`);
+    if (!syarat) gagal2++;
+  };
+
+  console.log('\n── SupaStorage ────────────────────────────────────');
+
+  let S = buat(OK, res(200));
+  cek2('terpasang() benar bila lengkap', S.terpasang() === true);
+  cek2('URL publik terbentuk benar',
+       S.urlPublik('samples/u1/a.jpg') ===
+       'https://abc.supabase.co/storage/v1/object/public/sampel/samples/u1/a.jpg',
+       S.urlPublik('samples/u1/a.jpg'));
+
+  S = buat({ url: 'https://abc.supabase.co/', anonKey: 'k', bucket: 'sampel' }, res(200));
+  cek2('garis miring di ujung URL dibuang',
+       !S.urlPublik('x.jpg').includes('.co//'));
+
+  S = buat({ url: '', anonKey: '', bucket: 'sampel' }, res(200));
+  cek2('terpasang() salah bila kosong', S.terpasang() === false);
+  try {
+    await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
+    cek2('unggah tanpa konfigurasi ditolak', false);
+  } catch (e) {
+    cek2('unggah tanpa konfigurasi ditolak', e.code === 'storage/not-configured');
+  }
+  cek2('hapus tanpa konfigurasi tidak melempar', (await S.hapus('x')) === false);
+
+  for (const [status, kode] of [[401,'storage/unauthorized'], [403,'storage/unauthorized'],
+                                [413,'storage/quota-exceeded'], [404,'storage/bucket-not-found'],
+                                [500,'storage/unknown']]) {
+    S = buat(OK, res(status, { message: 'pesan server' }));
+    try {
+      await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
+      cek2(`HTTP ${status} -> ${kode}`, false);
+    } catch (e) {
+      cek2(`HTTP ${status} -> ${kode}`, e.code === kode, `pesan="${e.message}"`);
+    }
+  }
+
+  S = buat(OK, res(200));
+  cek2('unggah berhasil mengembalikan URL publik',
+       (await S.unggah('samples/u1/a.jpg', {}, 'image/jpeg')).includes('/public/sampel/'));
+
+  return gagal2;
+}
+
+/* Dijalankan berurutan supaya keluarannya terbaca, bukan berselang-seling. */
+(async () => {
+  const total = (await ujiPerkecilan()) + (await ujiSupabase());
+  console.log(total ? `\n  ${total} GAGAL` : '\n  SEMUA LULUS');
+  process.exit(total ? 1 : 0);
 })();

@@ -11,7 +11,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+  <script src="js/supabase.js"></script>
   <script src="js/firebase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/db.js"></script>
@@ -970,6 +970,11 @@ async function saveResult() {
   const btn = document.getElementById('save-btn');
   /* Dulu ketiga syarat ini membatalkan penyimpanan tanpa sepatah kata pun,
      sehingga tombolnya tampak rusak. Sekarang sebabnya disebutkan. */
+  /* Diperiksa di muka, bukan setelah pengguna menunggu unggahan gagal. */
+  if (!SupaStorage.terpasang()) {
+    showToast('Penyimpanan foto belum disiapkan — lihat ml/SUPABASE.md.', 6000);
+    return;
+  }
   if (!currentUser)     { showToast('Masuk dulu untuk menyimpan hasil sampling.'); return; }
   if (!selectedFile)    { showToast('Foto sampel belum dipilih.'); return; }
   if (!detectionResult) { showToast('Belum ada hasil analisis untuk disimpan.'); return; }

@@ -143,9 +143,19 @@ node scripts/seed.js                        # butuh GOOGLE_APPLICATION_CREDENTIA
 ## Menjalankan uji
 
 ```bash
-node uji/unggah.js                   # perkecilan foto + pesan galat penyimpanan
+node uji/unggah.js                   # perkecilan foto, Supabase Storage, pesan galat
 python3 ml/kalibrasi/kalibrasi.py    # analisis air: adegan sintetis + foto nyata
 ```
 
 Keduanya memuat berkas di `public/js/` yang **asli** — tidak ada salinan
 logika di dalam uji, jadi uji selalu menguji kode yang benar-benar tayang.
+
+## Penyimpanan foto
+
+Foto sampel disimpan di **Supabase Storage**, bukan Firebase Storage —
+bucket Firebase tidak pernah dibuat di proyek ini dan untuk proyek baru
+Firebase mensyaratkan paket berbayar. Penyiapannya (bucket, kunci,
+kebijakan RLS) ada di **[ml/SUPABASE.md](ml/SUPABASE.md)**.
+
+Sebelum `supabaseConfig` di `public/js/supabase.js` diisi, tombol Simpan
+menolak dengan pesan yang jelas — bukan gagal diam-diam.

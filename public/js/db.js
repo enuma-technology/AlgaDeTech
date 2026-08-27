@@ -1,6 +1,6 @@
 /* ================================================================
    AlgaDeTech — Firestore Data Layer
-   Requires: firebase.js loaded first (provides db, storage, auth)
+   Requires: firebase.js (db, auth) dan supabase.js (SupaStorage) dimuat lebih dulu
 
    ── PRINSIP STRUKTUR DATA ─────────────────────────────────────
    1. Satu skema tunggal (SCHEMA_VERSION) untuk setiap koleksi.
@@ -368,6 +368,9 @@ const DB = (() => {
     'storage/quota-exceeded':      'Kuota penyimpanan penuh. Hubungi pengelola aplikasi.',
     'storage/retry-limit-exceeded':'Unggahan terputus. Periksa koneksi internet lalu coba lagi.',
     'storage/canceled':            'Unggahan dibatalkan.',
+    'storage/not-configured':      'Penyimpanan foto belum disiapkan. Isi dulu supabaseConfig di public/js/supabase.js (lihat ml/SUPABASE.md).',
+    'storage/bucket-not-found':    'Bucket penyimpanan tidak ditemukan. Periksa nama bucket di supabase.js.',
+    'storage/unknown':             'Unggahan foto gagal. Periksa koneksi lalu coba lagi.',
     'permission-denied':           'Data sampel ditolak server. Coba ambil ulang fotonya.',
     'unauthenticated':             'Sesi login sudah berakhir. Masuk kembali lalu ulangi.',
     'unavailable':                 'Server sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
@@ -402,14 +405,13 @@ const DB = (() => {
     const ext  = (contentType.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
     const path = `samples/${uid}/${sampleId}.${ext}`;
 
-    /* 1. Unggah foto beserta metadata yang membuatnya mudah ditelusuri */
-    const ref = storage.ref(path);
-    await ref.put(foto, {
-      contentType,
-      cacheControl: 'public, max-age=604800',
-      customMetadata: { uid, sampleId },
-    });
-    const url = await ref.getDownloadURL();
+    /* 1. Unggah foto ke Supabase Storage.
+          Firebase Storage tidak dipakai: bucket-nya tidak pernah dibuat di
+          proyek ini (404 dari Firebase maupun Cloud Storage API), dan untuk
+          proyek baru ia mensyaratkan paket berbayar. Jalur berkasnya sengaja
+          dipertahankan (`samples/<uid>/<id>.jpg`) agar mudah dipindahkan
+          kembali suatu saat. */
+    const url = await SupaStorage.unggah(path, foto, contentType);
 
     /* 2. Susun dokumen yang sudah tervalidasi */
     const sampleDoc = _buildSampleDoc(uid, sampleId, {
@@ -489,9 +491,12 @@ const DB = (() => {
     }, { merge: true });
     await batch.commit();
 
+    /* Foto menyusul dihapus. Kegagalan di sini tidak boleh membatalkan
+       penghapusan yang SUDAH tercatat — paling buruk tertinggal satu berkas
+       yatim, dan itu jauh lebih baik daripada sampel yang tak bisa dihapus. */
     if (sample.imagePath) {
-      try { await storage.ref(sample.imagePath).delete(); }
-      catch (err) { console.warn('Foto sampel tidak dapat dihapus:', err.code); }
+      try { await SupaStorage.hapus(sample.imagePath); }
+      catch (err) { console.warn('Foto sampel tidak dapat dihapus:', err.code, err.message); }
     }
     return true;
   }

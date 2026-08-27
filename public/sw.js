@@ -12,10 +12,12 @@
    v11 = foto diperkecil ke 1600 px sebelum diunggah (8 MB -> ~250 KB)
          dan pesan gagal-menyimpan tidak lagi ditelan.
    v12 = gagal MEMUAT daftar sampling kini terlihat sebagai galat,
-         bukan menyamar sebagai "belum ada data". */
-const CACHE_VER   = 'algadetech-v12';
-const STATIC_VER  = 'algadetech-static-v12';
-const DYNAMIC_VER = 'algadetech-dynamic-v12';
+         bukan menyamar sebagai "belum ada data".
+   v13 = foto sampel pindah ke Supabase Storage; SDK firebase-storage
+         dilepas dari semua halaman (~30 KB per kunjungan). */
+const CACHE_VER   = 'algadetech-v13';
+const STATIC_VER  = 'algadetech-static-v13';
+const DYNAMIC_VER = 'algadetech-dynamic-v13';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)
@@ -35,6 +37,7 @@ const SHELL_ASSETS = [
   '/styles/components.css',
   '/js/app.js',
   '/js/icons.js',
+  '/js/supabase.js',
   '/js/firebase.js',
   '/js/auth.js',
   '/js/db.js',
@@ -44,6 +47,11 @@ const SHELL_ASSETS = [
 
 /* External CDN resources cached on first use */
 const CDN_ORIGINS = [
+  /* Foto sampel disimpan di Supabase Storage. GET-nya boleh di-cache
+     (isinya tidak pernah berubah untuk satu path), sehingga riwayat tetap
+     bisa dibuka saat luring. Unggahan POST/DELETE tidak lewat sini —
+     handler fetch sudah melewatkan semua yang bukan GET. */
+  'supabase.co',
   'unpkg.com',
   'cdnjs.cloudflare.com',
   'fonts.googleapis.com',

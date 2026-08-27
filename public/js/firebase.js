@@ -16,9 +16,13 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
-const auth    = firebase.auth();
-const db      = firebase.firestore();
-const storage = firebase.storage();
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+/* firebase.storage() sengaja TIDAK diinisialisasi: bucket-nya tidak pernah
+   dibuat di proyek ini, dan foto sampel kini disimpan di Supabase Storage
+   (lihat public/js/supabase.js). SDK firebase-storage-compat juga sudah
+   dilepas dari semua halaman — ~30 KB per kunjungan yang tak terpakai. */
 
 /* Offline persistence intentionally omitted: the compat SDK's enablePersistence()
    triggers a deprecation warning and the new cache API requires the modular SDK.
