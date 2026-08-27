@@ -41,8 +41,16 @@ function kelasModel() {
   const V = muatVision();
   const kelas = kelasModel();
 
-  const res = await fetch(URL);
-  const docs = (await res.json()).documents || [];
+  /* Diulang saat jaringan berkedip: uji yang gagal karena koneksi, bukan
+     karena kode, membuat seluruh suite tidak bisa dipercaya. */
+  let docs;
+  for (let i = 0; ; i++) {
+    try { docs = (await (await fetch(URL)).json()).documents || []; break; }
+    catch (e) {
+      if (i >= 4) throw e;
+      await new Promise(r => setTimeout(r, 600 * 2 ** i));
+    }
+  }
   const semua = docs.map(d => {
     const f = {};
     for (const [k, v] of Object.entries(d.fields || {})) {
