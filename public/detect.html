@@ -278,7 +278,10 @@
         </div>
         <div class="upload-title">Upload Foto Foldscope</div>
         <div class="upload-sub">Seret & lepas foto di sini, atau <span>klik untuk pilih</span></div>
-        <div class="upload-sub" style="margin-top:6px">JPG, PNG • Maks. 10 MB</div>
+        <!-- Dulu tertulis "Maks. 10 MB" padahal batas kodenya 8 MB - dan
+             sejak foto diperkecil otomatis ke 1600 px SEBELUM diperiksa,
+             keduanya sudah tidak menggambarkan keadaan sebenarnya. -->
+        <div class="upload-sub" style="margin-top:6px">JPG, PNG, WebP &bull; foto besar diperkecil otomatis</div>
       </div>
       <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)"/>
 
@@ -833,7 +836,9 @@ function setPhotoMode(mode) {
       'kekeruhan, dan tingkat alga</b>. Nama spesies butuh mikroskop.<br/>' +
       '📸 Paling akurat bila difoto <b>dari atas</b> dan wadahnya <b>berwarna</b> ' +
       '(biru/merah/hijau) — wadah putih membuat kejernihan hanya bisa ditaksir kasar.'
-    : 'Foto lewat okuler foldscope — kejernihan air <b>dan</b> spesies alga dianalisis.';
+    : 'Foto lewat okuler foldscope — dianalisis <b>kejernihan, kekeruhan, ' +
+      'dan indikasi alga</b>.<br/>🔬 Nama spesies menyusul setelah model AI ' +
+      'dipasang; sampai saat itu bagian spesies memang kosong.';
 
   /* Panduan bidik lingkaran hanya relevan untuk bidang pandang okuler */
   const guide = document.querySelector('.cam-guide');
