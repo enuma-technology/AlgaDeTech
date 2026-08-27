@@ -283,7 +283,11 @@ function _barisDatasheet(label, isi) {
 }
 
 function renderDatasheet(sp) {
-  const bahaya = /toksik|TOKSIK/.test(sp.status || '') || /racun|mikrosistin|anatoksin/i.test(sp.risiko || '');
+  /* Penanda eksplisit dari datasheet. Versi pertama mencocokkan kata
+     "racun" pada teks `risiko`, sehingga kalimat "tidak menghasilkan
+     racun" ikut memicu kotak peringatan merah — halaman Navicula
+     memperingatkan pengguna tentang kabar baik. */
+  const bahaya = sp.toksik === true;
   document.title = `AlgaDeTech — ${sp.name}`;
   document.getElementById('hdr-title').textContent    = 'Datasheet';
   document.getElementById('art-hero-illo').textContent = sp.emoji || '🦠';

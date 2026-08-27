@@ -126,8 +126,6 @@
     .ws-val{font-size:20px;font-weight:800;color:var(--accent);line-height:1}
     .ws-lbl{font-size:10px;color:var(--muted);margin-top:5px;font-weight:600}
     .water-cast{font-size:12px;color:var(--text);margin-top:12px;padding:9px 12px;background:var(--bg);border-radius:var(--r-sm);text-align:center;box-shadow:var(--shadow-in)}
-    .water-warn{font-size:12px;line-height:1.5;color:#8a5a00;margin-top:8px;padding:9px 12px;background:rgba(255,193,7,.14);border:1px solid rgba(255,193,7,.42);border-radius:var(--r-sm)}
-    [data-theme="dark-neuro"] .water-warn,[data-theme="glass"] .water-warn{color:#ffd97a}
     .species-note{font-size:12px;color:var(--muted);line-height:1.55;padding:12px 14px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-md);margin-bottom:10px}
     .sp-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
 
@@ -360,7 +358,7 @@
 
       <!-- Species grid -->
       <div>
-        <div class="sec-hdr"><span class="sec-title">Spesies Terdeteksi</span><span class="sec-num" id="sp-count" style="font-size:12px;color:var(--muted)">0 spesies</span></div>
+        <div class="sec-hdr"><span class="sec-title">Spesies Terdeteksi</span><span id="sp-count" style="font-size:12px;color:var(--muted)">0 spesies</span></div>
         <div class="species-note" id="species-note" style="display:none"></div>
         <div class="species-grid" id="species-grid"></div>
       </div>
@@ -936,7 +934,7 @@ function renderResults(r) {
          bukan pencarian teks yang mungkin tidak menemukan apa pun. */
       const tuju = d?.id ? `article.html?species=${d.id}`
                          : `literacy.html?q=${encodeURIComponent(_genus(sp))}`;
-      const beracun = /racun|mikrosistin|anatoksin/i.test(d?.risiko || '');
+      const beracun = d?.toksik === true;   // penanda eksplisit, bukan tebak kata
       return `
       <div class="species-card rip" onclick="navigate('${tuju}')">
         <span class="sp-indicator ${_indColor(sp)}"></span>

@@ -173,6 +173,7 @@ Sumber datanya `scripts/datasheet-alga.js`. Untuk menulis ulang ke Firestore:
 node scripts/seed-datasheet.js            # pratinjau, tidak menulis
 node scripts/seed-datasheet.js --tulis    # benar-benar menyimpan
 node uji/datasheet.js                     # pastikan tiap kelas menemukan datasheet
+node uji/tampilan.js                      # render datasheet + kelas CSS yang tidak terdefinisi
 ```
 
 Skrip memakai kredensial `firebase login` yang sudah ada, menulis dengan

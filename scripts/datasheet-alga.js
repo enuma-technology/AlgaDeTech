@@ -25,6 +25,10 @@ const HIJAU = 'Alga Hijau', SIANO = 'Sianobakteri',
 
 /* Racun sianobakteri — dipisah supaya tidak terulang-ulang dan agar
    peringatannya konsisten di semua genus yang menghasilkannya. */
+/* Ditandai EKSPLISIT, bukan ditebak dari kata pada teks. Versi pertama
+   mencocokkan kata "racun" pada `risiko`, dan kalimat "tidak menghasilkan
+   racun" ikut kena — sehingga halaman Navicula menampilkan kotak
+   peringatan merah yang isinya justru kabar baik. */
 const RISIKO_HEPATO =
   'Dapat menghasilkan mikrosistin, racun perusak hati. WHO menetapkan ' +
   'batas 1 µg/L untuk air minum. Jangan diminum, jangan dipakai mandi, ' +
@@ -52,7 +56,7 @@ const DATASHEET = [
           'bahkan dipakai dalam pengolahan air limbah. Kehadirannya saja ' +
           'tidak membuktikan air bersih — yang bermakna adalah bila ia ' +
           'mendominasi bersama Euglena dan Oscillatoria.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Mikroalga hijau bersel tunggal paling umum di dunia, sangat ' +
           'kecil dan sangat tahan banting. Dibudidayakan untuk pangan dan ' +
           'suplemen.',
@@ -69,7 +73,7 @@ const DATASHEET = [
     arti: 'Skor Palmer 4 — termasuk paling tahan pencemaran organik. ' +
           'Dominasinya menandakan air kaya nitrogen dan fosfor, biasanya ' +
           'dari limbah domestik atau pupuk pertanian.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Alga hijau berkoloni yang jumlah selnya berubah menurut ' +
           'kondisi lingkungan — bisa 1, 2, 4, 8, sampai 16 sel.',
   },
@@ -84,7 +88,7 @@ const DATASHEET = [
     habitat: 'Kolam dan danau yang agak subur.',
     arti: 'Kehadirannya wajar. Jumlah yang meningkat menandakan nutrien ' +
           'mulai naik, tapi belum sampai tingkat mengkhawatirkan.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Alga hijau bersel tunggal berbentuk jarum yang umum di ' +
           'perairan tawar.',
   },
@@ -100,7 +104,7 @@ const DATASHEET = [
     habitat: 'Kolam, danau, dan sungai berarus lambat.',
     arti: 'Alga umum perairan tawar sedang. Melimpah bila nutrien naik, ' +
           'tetapi tidak menandakan pencemaran berat.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Koloni datar berbentuk roda atau bintang yang khas — sering ' +
           'dipakai sebagai contoh klasik di pelajaran biologi.',
   },
@@ -116,7 +120,7 @@ const DATASHEET = [
     habitat: 'Kolam dan genangan kaya nutrien, terutama musim hangat.',
     arti: 'Menandakan air tenang yang cukup subur. Bukan tanda bahaya, ' +
           'tetapi mekar Volvox berarti nutrien sedang berlimpah.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Koloni bola berputar yang menjadi ikon pelajaran biologi — ' +
           'salah satu contoh paling awal organisme multiseluler.',
   },
@@ -133,7 +137,7 @@ const DATASHEET = [
     arti: 'Umumnya menandakan air yang cukup bersih dan beroksigen baik. ' +
           'Hamparan tebal di permukaan tetap perlu diperhatikan karena ' +
           'dapat menghalangi cahaya dan menurunkan oksigen saat membusuk.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Alga hijau berfilamen dengan kloroplas spiral yang khas — ' +
           'inilah "lumut" hijau licin yang sering terlihat di sungai.',
   },
@@ -150,7 +154,7 @@ const DATASHEET = [
     arti: 'Skor Palmer 1 — desmid seperti ini PEKA terhadap pencemaran ' +
           'dan cenderung hilang lebih dulu saat air tercemar. ' +
           'Kehadirannya adalah kabar baik.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Desmid berbentuk bulan sabit, kelompok alga yang dikenal peka ' +
           'terhadap penurunan mutu air.',
   },
@@ -166,7 +170,7 @@ const DATASHEET = [
     arti: 'Sama seperti Closterium, desmid ini peka terhadap pencemaran. ' +
           'Keanekaragaman desmid yang tinggi menandakan ekosistem tawar ' +
           'yang masih terjaga.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Desmid setangkup dengan lekukan tengah yang khas; bentuknya ' +
           'sangat beragam antar spesies.',
   },
@@ -184,7 +188,7 @@ const DATASHEET = [
     arti: 'Skor Palmer 3. Navicula banyak dipakai sebagai indikator ' +
           'pencemaran organik dan pengayaan nutrien. Beberapa spesies ' +
           'bertahan di zona paling tercemar tempat alga lain sudah mati.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Diatom berbentuk perahu, salah satu genus paling melimpah dan ' +
           'paling sering dipakai dalam penilaian mutu air.',
   },
@@ -200,7 +204,7 @@ const DATASHEET = [
     arti: 'Termasuk diatom paling tahan pencemaran. Dominasi Nitzschia ' +
           'bersama Navicula adalah pola khas air yang menerima limbah ' +
           'organik.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Diatom ramping yang sangat toleran, umum di perairan tercemar ' +
           'bahan organik.',
   },
@@ -215,7 +219,7 @@ const DATASHEET = [
     habitat: 'Rawa, gambut, dan perairan tawar yang cenderung asam.',
     arti: 'Umum di perairan bersih hingga sedang, terutama yang bersifat ' +
           'asam dan miskin kapur. Bukan penanda pencemaran.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Diatom besar dengan rusuk kasar yang mencolok — mudah dikenali ' +
           'bahkan dengan foldscope.',
   },
@@ -230,7 +234,7 @@ const DATASHEET = [
     habitat: 'Melayang di danau dan sungai jernih.',
     arti: 'Skor Palmer 1 — genus perairan bersih. Umum di danau yang ' +
           'masih jernih dan miskin nutrien.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Diatom bundar melayang yang khas perairan jernih.',
   },
   {
@@ -245,7 +249,7 @@ const DATASHEET = [
              'teraduk.',
     arti: 'Skor Palmer 1. Kehadirannya lumrah dan bukan tanda pencemaran; ' +
           'sering mekar secara alami saat air teraduk di musim hujan.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Diatom yang membentuk rantai panjang seperti untaian tong.',
   },
 
@@ -264,6 +268,7 @@ const DATASHEET = [
           'yang membuat air tampak hijau pekat hampir selalu berarti ' +
           'pencemaran organik berat, biasanya limbah domestik atau ' +
           'kotoran ternak.',
+    toksik: false,
     risiko: 'Tidak menghasilkan racun, tetapi air tempatnya mekar biasanya ' +
             'mengandung bakteri tinja dan tidak layak untuk kontak langsung.',
     desc: 'Organisme peralihan antara tumbuhan dan hewan: berklorofil ' +
@@ -281,7 +286,7 @@ const DATASHEET = [
     arti: 'Skor Palmer 2, lebih rendah dari Euglena. Kehadirannya ' +
           'menandakan nutrien organik cukup tinggi, tetapi tidak sekuat ' +
           'peringatan Euglena.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Euglenoid pipih berekor, kerabat dekat Euglena yang lebih kaku ' +
           'bentuknya.',
   },
@@ -298,7 +303,7 @@ const DATASHEET = [
     habitat: 'Danau dan kolam; tahan cahaya redup sehingga sering di lapisan dalam.',
     arti: 'Umum di perairan sedang sampai subur. Melimpah saat nutrien ' +
           'naik, tetapi bukan penanda pencemaran berat.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'Alga bercambuk dua yang berenang cepat, penting sebagai pakan ' +
           'zooplankton.',
   },
@@ -317,7 +322,7 @@ const DATASHEET = [
     arti: 'Penanda eutrofikasi berat. Mekarnya menghabiskan oksigen saat ' +
           'membusuk sehingga ikan mati massal. Genus sianobakteri paling ' +
           'sering menyebabkan keracunan air di dunia.',
-    risiko: RISIKO_HEPATO,
+    toksik: true, risiko: RISIKO_HEPATO,
     desc: 'Sianobakteri pembentuk mekar paling terkenal, penghasil utama ' +
           'mikrosistin — racun hati yang menjadi perhatian kesehatan ' +
           'masyarakat di seluruh dunia.',
@@ -335,7 +340,7 @@ const DATASHEET = [
     arti: 'Mampu mengikat nitrogen dari udara, sehingga tetap mekar walau ' +
           'nitrogen di air rendah — asal fosfornya tinggi. Karena itu ' +
           'pengendalian fosfor lebih menentukan daripada nitrogen.',
-    risiko: RISIKO_NEURO,
+    toksik: true, risiko: RISIKO_NEURO,
     desc: 'CATATAN TAKSONOMI: sejak Wacklin dkk. (2009), spesies Anabaena ' +
           'yang MELAYANG dan membentuk mekar dipindahkan ke genus ' +
           'Dolichospermum; nama Anabaena kini hanya untuk jenis yang ' +
@@ -354,7 +359,7 @@ const DATASHEET = [
     habitat: 'Selokan, kolam tercemar, lumpur dasar, air limbah.',
     arti: 'Skor Palmer 5 — TERTINGGI bersama Euglena. Dominasinya adalah ' +
           'bukti kuat pencemaran organik berat dan oksigen rendah.',
-    risiko: RISIKO_NEURO,
+    toksik: true, risiko: RISIKO_NEURO,
     desc: 'Sianobakteri berfilamen yang bergoyang, salah satu penanda ' +
           'pencemaran organik paling andal.',
   },
@@ -370,7 +375,7 @@ const DATASHEET = [
     habitat: 'Danau alkali dan payau; tahan pH tinggi.',
     arti: 'Menandakan air cenderung basa atau agak asin. Bukan penanda ' +
           'pencemaran organik.',
-    risiko: TANPA_RISIKO,
+    toksik: false, risiko: TANPA_RISIKO,
     desc: 'CATATAN TAKSONOMI: "spirulina" yang dijual sebagai suplemen ' +
           'BUKAN genus Spirulina, melainkan Arthrospira — dan galur ' +
           'komersialnya sejak 2019 dipisahkan lagi ke genus Limnospira. ' +

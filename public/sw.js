@@ -19,10 +19,13 @@
    v15 = nama bucket disesuaikan ke yang sebenarnya ada: "sample".
    v16 = datasheet 20 genus dari Firestore tampil di literasi, halaman
          artikel, dan kartu hasil deteksi; unggahan diulang saat
-         sinyal berkedip. */
-const CACHE_VER   = 'algadetech-v16';
-const STATIC_VER  = 'algadetech-static-v16';
-const DYNAMIC_VER = 'algadetech-dynamic-v16';
+         sinyal berkedip.
+   v17 = perbaiki kotak peringatan racun: penanda eksplisit, dan
+         gayanya dipindah ke components.css agar berlaku di semua
+         halaman. */
+const CACHE_VER   = 'algadetech-v17';
+const STATIC_VER  = 'algadetech-static-v17';
+const DYNAMIC_VER = 'algadetech-dynamic-v17';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

@@ -1024,6 +1024,7 @@ const Vision = (() => {
           id: match.id, namaLokal: match.namaLokal, kelompok: match.kelompok,
           ciri: match.ciri, ukuranUm: match.ukuranUm, arti: match.arti,
           risiko: match.risiko, palmer: match.palmer ?? null,
+          toksik: match.toksik === true,
         };
       });
     }

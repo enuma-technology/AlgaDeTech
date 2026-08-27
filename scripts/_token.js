@@ -13,11 +13,11 @@ const CLIENT_SECRET = 'j9iVZfS8kkCEFUPaAeJV0sAi';
 
 /* Jaringan ke googleapis.com sesekali putus sesaat; sekali kedip tidak
    boleh menggagalkan seluruh proses. */
-async function ulangi(fn, coba = 4) {
+async function ulangi(fn, coba = 7) {
   let last;
   for (let i = 0; i < coba; i++) {
     try { return await fn(); }
-    catch (e) { last = e; await new Promise(r => setTimeout(r, 400 * 2 ** i)); }
+    catch (e) { last = e; await new Promise(r => setTimeout(r, Math.min(8000, 400 * 2 ** i))); }
   }
   throw last;
 }

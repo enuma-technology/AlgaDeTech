@@ -34,13 +34,13 @@ const DIPENSIUNKAN = [
 /* Jaringan ke googleapis.com sesekali putus sesaat. Tanpa percobaan
    ulang, satu kedipan membuat seluruh seed berhenti di tengah jalan dan
    meninggalkan koleksi setengah terisi. */
-async function ambil(url, opsi, coba = 4) {
+async function ambil(url, opsi, coba = 7) {
   let galatTerakhir;
   for (let i = 0; i < coba; i++) {
     try { return await fetch(url, opsi); }
     catch (e) {
       galatTerakhir = e;
-      const jeda = 400 * Math.pow(2, i);
+      const jeda = Math.min(8000, 400 * Math.pow(2, i));
       console.log(`     jaringan putus, ulangi dalam ${jeda} ms…`);
       await new Promise(r => setTimeout(r, jeda));
     }
