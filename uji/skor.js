@@ -6,8 +6,18 @@
 
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vision.js'), 'utf8');
+/* Jangkar ke baris ekspor terakhir IIFE, BUKAN ke nama fungsi tertentu.
+   Versi lama mencari teks 'return { analyzeWater' — begitu urutan ekspor
+   di vision.js berubah, lastIndexOf mengembalikan -1, potongannya jadi
+   seluruh berkas, dan uji ini mati dengan galat sintaks yang sama sekali
+   tidak menjelaskan sebabnya. */
+function _akhirIIFE(src) {
+  const m = src.match(/\n  return \{[^{}]*\};\s*\n\}\)\(\);/);
+  if (!m) throw new Error('Baris ekspor IIFE tidak ditemukan di vision.js');
+  return m.index;
+}
 const awal = src.indexOf('{', src.indexOf('const Vision = (() => {')) + 1;
-const akhir = src.lastIndexOf('return { analyzeWater');
+const akhir = _akhirIIFE(src);
 const V = new Function(`const document={createElement:()=>({getContext:()=>({})})};
   const fetch=()=>Promise.reject(new Error('x'));`
   + src.slice(awal, akhir) + '; return { _waterHealthScore, _healthLabel };')();

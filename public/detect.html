@@ -521,6 +521,19 @@ async function showSavedSample(sampleId) {
     const sample = await DB.getSample(sampleId);
     if (!sample) { showToast('Data sampling tidak ditemukan.'); return; }
 
+    /* Kandidat rumput laut disusun ULANG dari hasil pengukuran yang
+       tersimpan. Tanpa ini, sampel yang jelas berisi alga dibuka kembali
+       tanpa satu pun foto spesies — kandidatnya dulu hanya dihitung
+       sekali saat foto pertama dianalisis lalu ikut hilang. */
+    if (sample.water?.mode === 'makro' && sample.water.algaeSeen) {
+      try {
+        window._speciesDB ||= await DB.getSpeciesList();
+        sample.macroCandidates = Vision.macroCandidatesFor(sample.water, window._speciesDB);
+      } catch (err) {
+        console.error('[detect] Gagal memuat datasheet untuk riwayat:', err);
+      }
+    }
+
     detectionResult = sample;
     renderResults(sample);
 
@@ -963,7 +976,8 @@ function renderResults(r) {
              style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-sm);margin-bottom:8px"/>` : ''}
         <div class="sp-name">${s.name}</div>
         <div class="sp-genus">${s.namaLokal || ''} · ${s.ukuranUm || ''}</div>
-        <div class="sp-conf">${i === 0 && s._cocok ? '★ paling mendekati bentuknya' : 'kandidat lain'}</div>
+        <div class="sp-conf">${s._kelompokTakPasti ? s.kelompok
+          : (i === 0 && s._cocok ? '★ paling mendekati bentuknya' : 'kandidat lain')}</div>
         ${s.ciri ? `<div class="sp-desc"><b>Ciri:</b> ${s.ciri}</div>` : ''}
       </div>`).join('');
   } else {
@@ -979,8 +993,11 @@ function renderResults(r) {
                  r.water.algaeShape ? `, bentuk <b>${r.water.algaeShape}</b>` : ''}. `
             : 'Tidak terdeteksi alga pada foto ini (tingkat 0). '}
          ${r.macroCandidates?.length
-            ? 'Cocokkan sendiri dengan foto acuan di bawah — dari satu foto, ' +
-              'kelompoknya bisa ditebak tapi <b>genusnya belum pasti</b>.'
+            ? (r.macroCandidates[0]._kelompokTakPasti
+                ? 'Kelompok warnanya tidak tercatat pada sampel ini, jadi ' +
+                  'ditampilkan wakil dari <b>ketiga kelompok</b> untuk dibandingkan sendiri.'
+                : 'Cocokkan sendiri dengan foto acuan di bawah — dari satu foto, ' +
+                  'kelompoknya bisa ditebak tapi <b>genusnya belum pasti</b>.')
             : 'Mikroalga tidak bisa dikenali dari foto jarak jauh — ambil sampel ' +
               'lewat <b>foldscope</b> untuk itu.'}`
       : `🔬 <b>Mode Analisis Kualitas Air</b><br/>

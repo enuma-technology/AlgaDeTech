@@ -169,6 +169,9 @@ const DB = (() => {
          5–60 ada sebagian, 61–100 alga menutupi airnya. */
       algaeLevel:     _clamp(Math.round(water.algaeLevel || 0), 0, 100),
       algaeType:      water.algaeType || null,
+      /* Bentuk ikut disimpan supaya urutan kandidat bisa disusun ulang
+         saat riwayat dibuka, bukan hanya saat foto pertama dianalisis. */
+      algaeShape:     water.algaeShape || null,
       algaeRatio:     _clamp(_round(water.algaeRatio, 3), 0, 1),
       /* Bidang pandang okuler terdeteksi? Membedakan foto mikroskop dari
          foto air biasa — keduanya perlu ambang yang berbeda. */

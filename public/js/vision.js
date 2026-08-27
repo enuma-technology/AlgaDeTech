@@ -1056,20 +1056,7 @@ const Vision = (() => {
        bercabang coklat. Jadi yang diberikan adalah DAFTAR KANDIDAT untuk
        dicocokkan sendiri oleh pengguna dengan foto acuannya, bukan satu
        jawaban yang berlagak pasti. */
-    let macroCandidates = [];
-    if (water.mode === 'makro' && water.algaeSeen && speciesDB) {
-      const kelompok = { hijau: 'Alga Hijau', coklat: 'Alga Coklat', merah: 'Alga Merah' }[water.algaeType];
-      macroCandidates = speciesDB
-        .filter(s => s.skala === 'makro' && s.kelompok === kelompok)
-        .map(s => ({
-          ...s,
-          /* Bentuk yang cocok naik ke atas, tapi yang tidak cocok tetap
-             ditampilkan — tebakan bentuk dari satu foto sering meleset. */
-          _cocok: _bentukCocok(s.bentuk, water.algaeShape) ? 1 : 0,
-        }))
-        .sort((a, b) => b._cocok - a._cocok)
-        .slice(0, 4);
-    }
+    const macroCandidates = macroCandidatesFor(water, speciesDB);
 
     /* ── Deskripsi spesies dari Firestore ───────────────────────── */
     const descriptions = {};
@@ -1157,6 +1144,49 @@ const Vision = (() => {
     return 'Perlu Perhatian';
   }
 
+  /* Dipisah menjadi fungsi tersendiri dan DIEKSPOR supaya bisa dipanggil
+     ulang saat membuka riwayat. Sebelumnya kandidat hanya dihitung sekali
+     di buildResult() lalu ikut hilang: sampel yang sudah tersimpan dibuka
+     kembali tanpa satu pun foto spesies, padahal analisisnya jelas
+     menemukan alga.
+
+     Kandidatnya sengaja TIDAK ikut disimpan ke Firestore — cukup simpan
+     hasil pengukurannya (kelompok dan bentuk), lalu susun ulang dari
+     datasheet terbaru. Kalau disalin ke tiap dokumen sampel, memperbaiki
+     satu datasheet tidak akan pernah memperbaiki riwayat lama. */
+  function macroCandidatesFor(water, speciesDB, maks = 4) {
+    if (!water || water.mode !== 'makro' || !water.algaeSeen || !speciesDB) return [];
+    const kelompok = { hijau: 'Alga Hijau', coklat: 'Alga Coklat',
+                       merah: 'Alga Merah' }[water.algaeType];
+
+    /* Sampel yang tersimpan sebelum kelompok warna dicatat: analisisnya
+       menyatakan ADA alga, tapi tidak menyebut hijau/coklat/merah. Menebak
+       satu kelompok akan berbohong, jadi ditampilkan wakil dari KETIGANYA
+       — pengguna tetap punya foto pembanding, dan tidak ada yang
+       dinyatakan lebih pasti daripada yang sebenarnya diketahui. */
+    if (!kelompok) {
+      const makro = speciesDB.filter(s => s.skala === 'makro');
+      const wakil = [];
+      for (const k of ['Alga Hijau', 'Alga Coklat', 'Alga Merah']) {
+        wakil.push(...makro.filter(s => s.kelompok === k).slice(0, 2));
+      }
+      return wakil.slice(0, maks + 2).map(s => ({ ...s, _cocok: 0, _kelompokTakPasti: true }));
+    }
+
+    return speciesDB
+      .filter(s => s.skala === 'makro' && s.kelompok === kelompok)
+      .map(s => ({
+        ...s,
+        /* Bentuk yang cocok naik ke atas, tapi yang tidak cocok tetap
+           ditampilkan — tebakan bentuk dari satu foto sering meleset.
+           Sampel lama tidak menyimpan bentuk sama sekali; kandidatnya
+           tetap muncul, hanya tanpa urutan. */
+        _cocok: _bentukCocok(s.bentuk, water.algaeShape) ? 1 : 0,
+      }))
+      .sort((a, b) => b._cocok - a._cocok)
+      .slice(0, maks);
+  }
+
   /* Bentuk yang terbaca dari foto dipetakan longgar ke bentuk datasheet:
      satu foto tidak cukup untuk membedakan pita bercabang dari semak
      bercabang, jadi keduanya dianggap cocok. */
@@ -1215,5 +1245,5 @@ const Vision = (() => {
 
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-  return { analyzeWater, loadModel, detectSpecies, buildResult };
+  return { macroCandidatesFor, analyzeWater, loadModel, detectSpecies, buildResult };
 })();

@@ -11,10 +11,21 @@ const KEY  = 'AIzaSyBNz6UUZwyNSCpTenSe73vX8B5aTx4hMqc';
 const URL  = `https://firestore.googleapis.com/v1/projects/algadetech/databases/(default)/documents/species?pageSize=200&key=${KEY}`;
 
 /* Ambil _matchSpecies dari vision.js tanpa menyalin logikanya. */
+/* Jangkar ke baris ekspor terakhir IIFE, BUKAN ke nama fungsi tertentu.
+   Versi lama mencari teks 'return { analyzeWater' — begitu urutan ekspor
+   di vision.js berubah, lastIndexOf mengembalikan -1, potongannya jadi
+   seluruh berkas, dan uji ini mati dengan galat sintaks yang sama sekali
+   tidak menjelaskan sebabnya. */
+function _akhirIIFE(src) {
+  const m = src.match(/\n  return \{[^{}]*\};\s*\n\}\)\(\);/);
+  if (!m) throw new Error('Baris ekspor IIFE tidak ditemukan di vision.js');
+  return m.index;
+}
+
 function muatVision() {
   const src = fs.readFileSync(path.join(AKAR, 'public', 'js', 'vision.js'), 'utf8');
   const awal = src.indexOf('{', src.indexOf('const Vision = (() => {')) + 1;
-  const akhir = src.lastIndexOf('return { analyzeWater');
+  const akhir = _akhirIIFE(src);
   const stub = `const document={createElement:()=>({getContext:()=>({})})};
                 const fetch=()=>Promise.reject(new Error('luring'));`;
   return new Function(stub + src.slice(awal, akhir) + '; return { _matchSpecies, _genusOf };')();

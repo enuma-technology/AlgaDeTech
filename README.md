@@ -143,10 +143,24 @@ node scripts/seed.js                        # butuh GOOGLE_APPLICATION_CREDENTIA
 ## Menjalankan uji
 
 ```bash
+./uji/semua.sh                       # SEMUA suite, dinilai dari kode keluar
+```
+
+Jalankan itu, bukan memeriksa keluarannya dengan `grep`. Pernah terjadi:
+harness kalibrasi mati karena galat sintaks, dan `grep -c GAGAL`
+melaporkannya sebagai "0 gagal" — suite yang tidak jalan sama sekali
+terlihat seperti lulus.
+
+Satuan:
+
+```bash
 node uji/skor.js                     # River Health Score: tidak runtuh ke nol
-node uji/koneksi-supabase.js         # periksa penyiapan Supabase ke server sungguhan
-node uji/unggah.js                   # perkecilan foto, Supabase Storage, pesan galat
-python3 ml/kalibrasi/kalibrasi.py    # analisis air: adegan sintetis + foto nyata
+node uji/datasheet.js                # 20 kelas model menemukan datasheet
+node uji/tampilan.js                 # render + kelas CSS tak terdefinisi
+node uji/riwayat.js                  # foto spesies muncul lagi di riwayat
+node uji/unggah.js                   # perkecilan foto + Supabase + pesan galat
+node uji/koneksi-supabase.js         # penyiapan Supabase ke server sungguhan
+python3 ml/kalibrasi/kalibrasi.py    # analisis air: sintetis + foto nyata
 ```
 
 Keduanya memuat berkas di `public/js/` yang **asli** — tidak ada salinan

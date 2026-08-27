@@ -30,10 +30,11 @@
    v19 = 10 genus rumput laut perairan Indonesia + kelompok alga
          MERAH pada jalur foto HP, dengan kandidat genus berfoto.
    v20 = perbaiki River Health Score yang selalu 0 pada label
-         "Perlu Perhatian". */
-const CACHE_VER   = 'algadetech-v20';
-const STATIC_VER  = 'algadetech-static-v20';
-const DYNAMIC_VER = 'algadetech-dynamic-v20';
+         "Perlu Perhatian".
+   v21 = foto spesies muncul kembali saat riwayat dibuka. */
+const CACHE_VER   = 'algadetech-v21';
+const STATIC_VER  = 'algadetech-static-v21';
+const DYNAMIC_VER = 'algadetech-dynamic-v21';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

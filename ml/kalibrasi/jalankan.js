@@ -17,8 +17,13 @@ function muatVision() {
   const awal = src.indexOf('const Vision = (() => {');
   if (awal < 0) throw new Error('Pola IIFE tidak ditemukan di vision.js');
   const isiMulai = src.indexOf('{', awal) + 1;
-  const isiAkhir = src.lastIndexOf('return { analyzeWater');
-  if (isiAkhir < 0) throw new Error('Baris return API publik tidak ditemukan');
+  /* Jangkar ke BENTUK baris ekspornya, bukan ke nama fungsi tertentu.
+     Versi lama mencari 'return { analyzeWater'; begitu urutan ekspor di
+     vision.js berubah, lastIndexOf mengembalikan -1 dan seluruh berkas
+     ikut terpotong sehingga harness mati dengan galat sintaks. */
+  const cocok = src.match(/\n  return \{[^{}]*\};\s*\n\}\)\(\);/);
+  if (!cocok) throw new Error('Baris return API publik tidak ditemukan di vision.js');
+  const isiAkhir = cocok.index;
 
   const stub = `
     const document = { createElement: () => ({ getContext: () => ({}) }) };
