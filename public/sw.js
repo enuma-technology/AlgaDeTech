@@ -31,10 +31,11 @@
          MERAH pada jalur foto HP, dengan kandidat genus berfoto.
    v20 = perbaiki River Health Score yang selalu 0 pada label
          "Perlu Perhatian".
-   v21 = foto spesies muncul kembali saat riwayat dibuka. */
-const CACHE_VER   = 'algadetech-v21';
-const STATIC_VER  = 'algadetech-static-v21';
-const DYNAMIC_VER = 'algadetech-dynamic-v21';
+   v21 = foto spesies muncul kembali saat riwayat dibuka.
+   v22 = tombol Back tidak lagi meninggalkan halaman kosong. */
+const CACHE_VER   = 'algadetech-v22';
+const STATIC_VER  = 'algadetech-static-v22';
+const DYNAMIC_VER = 'algadetech-dynamic-v22';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

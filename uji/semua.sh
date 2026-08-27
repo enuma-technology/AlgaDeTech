@@ -31,6 +31,7 @@ const f=require(\"fs\");
 for (const p of [\"public/js/vision.js\",\"public/js/db.js\",\"public/js/supabase.js\",\"public/js/app.js\"])
   new Function(f.readFileSync(p,\"utf8\"));
 new Function(f.readFileSync(\"public/sw.js\",\"utf8\"));"'
+jalankan "navigasi & transisi"     'node uji/navigasi.js'
 jalankan "skor kesehatan"          'node uji/skor.js'
 jalankan "datasheet"               'node uji/datasheet.js'
 jalankan "tampilan"                'node uji/tampilan.js'

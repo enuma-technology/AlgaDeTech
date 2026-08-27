@@ -154,6 +154,7 @@ terlihat seperti lulus.
 Satuan:
 
 ```bash
+node uji/navigasi.js                 # tombol Back tidak meninggalkan halaman kosong
 node uji/skor.js                     # River Health Score: tidak runtuh ke nol
 node uji/datasheet.js                # 20 kelas model menemukan datasheet
 node uji/tampilan.js                 # render + kelas CSS tak terdefinisi

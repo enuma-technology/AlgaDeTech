@@ -72,14 +72,47 @@ function navSet(el) {
 }
 
 /* ── Page transition ──────────────────────────────── */
+function _wadahKonten() {
+  return document.getElementById('cnt') || document.querySelector('.content');
+}
+
+/* Membatalkan pudar-keluar. Dipanggil setiap kali halaman ditampilkan,
+   BUKAN hanya saat dimuat pertama kali. */
+function resetTransition() {
+  const cnt = _wadahKonten();
+  if (!cnt) return;
+  cnt.style.transition = '';
+  cnt.style.opacity    = '';
+  cnt.style.transform  = '';
+}
+
 function pageTransition(href) {
-  const cnt = document.getElementById('cnt') || document.querySelector('.content');
+  const cnt = _wadahKonten();
   if (!cnt) { if (href) window.location.href = href; return; }
   cnt.style.transition = 'opacity .22s ease, transform .22s ease';
   cnt.style.opacity    = '0';
   cnt.style.transform  = 'scale(.97) translateY(10px)';
   setTimeout(() => { if (href) window.location.href = href; }, 240);
+
+  /* Jaring pengaman: bila perpindahan tidak jadi terjadi (tautan yang
+     sama, unduhan, atau pengguna membatalkan), halaman tidak boleh
+     ditinggalkan dalam keadaan tak terlihat selamanya. */
+  setTimeout(() => { if (document.visibilityState === 'visible') resetTransition(); }, 2000);
 }
+
+/* ── Kembali lewat tombol Back ─────────────────────────
+   Peramban mengembalikan halaman dari bfcache BESERTA gaya inline-nya —
+   termasuk `opacity: 0` dari animasi pudar-keluar tadi. Halamannya utuh,
+   hanya tidak terlihat, sehingga tampak KOSONG. Ini terjadi persis saat
+   membuka artikel dari Literasi lalu menekan Back.
+
+   `pageshow` dipakai, bukan `DOMContentLoaded`: pemulihan dari bfcache
+   TIDAK memicu DOMContentLoaded sama sekali. */
+window.addEventListener('pageshow', resetTransition);
+/* Sebagian peramban seluler memulihkan tab tanpa memicu pageshow. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resetTransition();
+});
 
 function navigate(href) {
   pageTransition(href);
