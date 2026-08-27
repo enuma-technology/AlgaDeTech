@@ -93,8 +93,31 @@ perpindahan ke salah satu dari dua jalan itu tidak perlu memindahkan data.
 Foto diperkecil ke 1600 px (~250 KB) sebelum diunggah, jadi jatah gratis
 ~1 GB memuat sekitar **4.000 sampel**.
 
-## Menguji tanpa mengunggah apa pun
+## Memeriksa penyiapan
 
 ```bash
-node uji/unggah.js      # termasuk uji modul SupaStorage
+node uji/koneksi-supabase.js   # periksa penyiapan sungguhan ke server Anda
+node uji/unggah.js             # uji logika, tanpa menyentuh jaringan
 ```
+
+`koneksi-supabase.js` memeriksa berurutan: konfigurasi terisi, bentuk URL,
+jenis kunci (menolak kunci rahasia), proyek hidup, bucket ada, bucket
+publik, unggah, baca publik, lalu hapus. Foto ujinya 692 byte dan dihapus
+kembali, jadi tidak meninggalkan sampah.
+
+Setiap kegagalan menyebutkan langkah perbaikannya.
+
+### "Bucket not found" padahal sudah dibuat
+
+Hampir selalu karena bucket dibuat di **proyek Supabase yang berbeda**.
+Buka dasbor lalu lihat alamatnya:
+
+```
+supabase.com/dashboard/project/<ref>/storage/buckets
+```
+
+`<ref>` di situ harus persis sama dengan bagian awal `url` di
+`public/js/supabase.js`. Kalau berbeda, salah satunya harus disamakan.
+
+Pemeriksaan ini memakai jalur **publik** yang tidak melewati RLS, jadi
+"tidak ada" tidak mungkin tertukar dengan "ada tapi tidak terlihat".
