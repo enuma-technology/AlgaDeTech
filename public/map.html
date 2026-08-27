@@ -221,14 +221,23 @@ function scoreToIcon(score) {
 
 /* ── Load & render samples ── */
 async function loadSamples() {
+  let galat = null;
   try {
     const user = await AuthService.requireAuth();
     allSamples = await DB.getSamples(user.uid, 50);
-  } catch {
-    allSamples = [];
+  } catch (err) {
+    /* Dulu galatnya dibuang tanpa jejak, jadi peta kosong karena server
+       bermasalah tak bisa dibedakan dari peta kosong karena memang belum
+       ada sampling. */
+    console.error('[map] Gagal memuat sampling:', err);
+    allSamples = []; galat = err;
   }
   renderMarkers(allSamples);
   renderList(allSamples);
+  if (galat) {
+    document.getElementById('bs-list').innerHTML =
+      stateError(DB.pesanGalat(galat), 'loadSamples()');
+  }
   document.getElementById('sample-count-badge').textContent = `${allSamples.length} titik`;
   document.getElementById('bs-meta').textContent = `${allSamples.length} lokasi sampling • terakhir diperbarui hari ini`;
 }

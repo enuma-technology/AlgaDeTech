@@ -228,6 +228,23 @@ function algieSVG(size = 'large') {
   }
 }
 
+/* ── Keadaan kosong lawan keadaan gagal ───────────────
+   Dulu keduanya sama-sama tampil sebagai "Belum ada data", sehingga
+   kegagalan memuat dari server terlihat persis seperti keadaan normal
+   dan tidak ada yang tahu ada yang rusak. Sekarang dibedakan. */
+function stateEmpty(icon, title, sub = '') {
+  return `<div class="empty"><div class="empty-icon">${icon}</div>
+    <div class="empty-title">${title}</div>
+    ${sub ? `<div class="empty-sub">${sub}</div>` : ''}</div>`;
+}
+
+function stateError(pesan, onRetry = '') {
+  return `<div class="empty"><div class="empty-icon">⚠️</div>
+    <div class="empty-title">Gagal memuat data</div>
+    <div class="empty-sub">${pesan}</div>
+    ${onRetry ? `<button class="btn btn-ghost rip" onclick="${onRetry}">Coba lagi</button>` : ''}</div>`;
+}
+
 /* ── Boot ─────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();

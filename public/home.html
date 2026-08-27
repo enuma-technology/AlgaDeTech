@@ -244,9 +244,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       updateBadges(profile.badges || []);
     }
 
-    /* Load most recent sample */
-    const samples = await DB.getSamples(user.uid, 5);
-    renderSamples(samples);
+    /* Daftar sampling punya try/catch sendiri: kalau ia gagal, sisa
+       beranda (profil, lencana) tetap harus tampil. Dan kegagalannya
+       harus TERLIHAT — dulu galatnya cuma masuk konsol lalu daftarnya
+       dibiarkan apa adanya, sehingga kerusakan server tampak seperti
+       "belum pernah sampling". */
+    let samples = [];
+    try {
+      samples = await DB.getSamples(user.uid, 5);
+      renderSamples(samples);
+    } catch (err) {
+      console.error('[home] Gagal memuat daftar sampling:', err);
+      document.getElementById('mon-list').innerHTML =
+        stateError(DB.pesanGalat(err), 'location.reload()');
+    }
 
     if (samples.length > 0) {
       const latest = samples[0];
@@ -257,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showEmptyHealthCard();
     }
   } catch (err) {
-    console.warn('Gagal memuat data beranda:', err);
+    console.error('[home] Gagal memuat data beranda:', err);
     showEmptyHealthCard();
   }
 });
@@ -318,9 +329,8 @@ function updateHealthCard(s) {
 function renderSamples(samples) {
   const list = document.getElementById('mon-list');
   if (!samples.length) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">🔬</div>
-      <div class="empty-title">Belum ada data sampling</div>
-      <div class="empty-sub">Mulai deteksi pertamamu sekarang!</div></div>`;
+    list.innerHTML = stateEmpty('🔬', 'Belum ada data sampling',
+                                'Mulai deteksi pertamamu sekarang!');
     return;
   }
   list.innerHTML = samples.map(s => `

@@ -10,10 +10,12 @@
          dari rasio saturasi air:wadah; potong bujur sangkar di tengah
          supaya foto kamera dan foto unggahan memberi hasil sama.
    v11 = foto diperkecil ke 1600 px sebelum diunggah (8 MB -> ~250 KB)
-         dan pesan gagal-menyimpan tidak lagi ditelan. */
-const CACHE_VER   = 'algadetech-v11';
-const STATIC_VER  = 'algadetech-static-v11';
-const DYNAMIC_VER = 'algadetech-dynamic-v11';
+         dan pesan gagal-menyimpan tidak lagi ditelan.
+   v12 = gagal MEMUAT daftar sampling kini terlihat sebagai galat,
+         bukan menyamar sebagai "belum ada data". */
+const CACHE_VER   = 'algadetech-v12';
+const STATIC_VER  = 'algadetech-static-v12';
+const DYNAMIC_VER = 'algadetech-dynamic-v12';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

@@ -320,11 +320,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>`).join('');
     document.getElementById('badge-earned-count').textContent = `${earnedIds.length} / ${ALL_BADGES.length}`;
 
-    /* Recent samples */
-    const samples = await DB.getSamples(user.uid, 5);
+    /* Recent samples — try/catch sendiri supaya kegagalan di sini tidak
+       ikut menjatuhkan profil dan lencana yang sudah berhasil dimuat. */
     const slist = document.getElementById('profile-samples');
+    let samples = [];
+    try {
+      samples = await DB.getSamples(user.uid, 5);
+    } catch (err) {
+      console.error('[profile] Gagal memuat sampling:', err);
+      slist.innerHTML = stateError(DB.pesanGalat(err), 'location.reload()');
+      throw err;
+    }
     if (!samples.length) {
-      slist.innerHTML = `<div class="empty"><div class="empty-icon">🔬</div><div class="empty-title">Belum ada sampling</div></div>`;
+      slist.innerHTML = stateEmpty('🔬', 'Belum ada sampling');
     } else {
       slist.innerHTML = samples.map(s => `
         <div class="mon rip" onclick="navigate('detect.html?id=${s.id}')">
@@ -339,7 +347,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>`).join('');
       bindRipples(); updateLordicons(getTheme());
     }
-  } catch {}
+  } catch (err) {
+    /* Dulu `catch {}` — benar-benar bisu, sehingga profil yang gagal
+       dimuat tampak seperti profil kosong yang normal. */
+    console.error('[profile] Gagal memuat profil:', err);
+  }
 
   updateThemeLabel();
 });
