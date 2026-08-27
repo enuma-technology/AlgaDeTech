@@ -4,10 +4,14 @@
    Strategi cache-first menyajikan berkas lama sampai nama cache berganti;
    v7 = kalibrasi ulang analisis kekeruhan pada js/vision.js.
    v8 = deteksi bidang pandang okuler (cincin hitam mikroskop).
-   v9 = jalur foto air langsung (cahaya pantul) + pemilih jenis foto. */
-const CACHE_VER   = 'algadetech-v9';
-const STATIC_VER  = 'algadetech-static-v9';
-const DYNAMIC_VER = 'algadetech-dynamic-v9';
+   v9 = jalur foto air langsung (cahaya pantul) + pemilih jenis foto.
+   v10 = deteksi alga 3 jalur (klorofil/hamparan pekat/coklat) dengan
+         kromatisitas dinormalkan luma + veto pigmen wadah; kejernihan
+         dari rasio saturasi air:wadah; potong bujur sangkar di tengah
+         supaya foto kamera dan foto unggahan memberi hasil sama. */
+const CACHE_VER   = 'algadetech-v10';
+const STATIC_VER  = 'algadetech-static-v10';
+const DYNAMIC_VER = 'algadetech-dynamic-v10';
 
 /* Core shell — cached on install; always served from cache
    '/index.html' = company profile (landing publik)

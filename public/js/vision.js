@@ -63,13 +63,31 @@ const Vision = (() => {
     fovShrink:   0.94,                      // kerut radius: buang rona tepi lensa
     fovRound:    0.80,                      // IoU minimum lingkaran vs daerah terang
 
-    /* Jalur foto air langsung (cahaya pantul) — lihat _analyzeMacro */
-    mSatClear:   0.85,  mSatTurbid: 0.25,   // saturasi air ÷ saturasi wadah
-    mDetailLo:   1.00,  mDetailHi:  4.50,   // detail bawah permukaan
-    mGreenBlue:  25,    mGreenBlueF: 90,    // G unggul atas B → daun/alga
-    mGreenRed:  -30,    mGreenRedF:  -5,    // toleransi hijau-KEKUNINGAN
-    mGreenSat:   0.15,  mGreenSatF: 0.35,   // harus benar-benar berwarna
-    mAlgaeSeen:  0.005,                     // cakupan minimum → "alga terlihat"
+    /* ── Jalur foto air langsung (cahaya pantul) — lihat _analyzeMacro ──
+       Semua ambang kromatisitas di bawah SUDAH dibagi luma, jadi angkanya
+       tak berubah saat foto lebih terang atau lebih teduh. Dikalibrasi
+       memakai enam foto lapangan di ml/kalibrasi/foto/. */
+    mRegion:     0.42,                      // jari-jari elips wilayah ukur
+    mClearRef:   0.90,                      // rasio saturasi saat jernih penuh
+    mColorRef:   0.20,                      // < ini: tak ada acuan warna di bingkai
+    mPigmen:     0.30,  mPigmenBand: 0.10,  // (G−R)/L pemisah klorofil vs pigmen
+    mChlGB:      0.25,  mChlGBF:   0.70,    // hijau di atas biru
+    mChlLo:     -0.20,  mChlLoF:  -0.05,    // di bawah ini sudah coklat
+    mChlSat:     0.12,  mChlSatF:  0.30,    // harus benar-benar berwarna
+    mKilau:      215,   mKilauBand: 45,     // klorofil tak pernah paling terang
+    mMatCv:      0.20,  mMatCvF:   0.45,    // hamparan alga pekat: tekstur kuat
+    mMatGB:      0.02,  mMatGBF:   0.12,    // condong hijau walau nyaris kelabu
+    mMatLum:     150,   mMatLumBand: 50,    // dan gelap
+    mBrnGR:      0.15,  mBrnGRF:   0.45,    // alga coklat: R jauh di atas G
+    mBrnGB:      0.30,  mBrnGBF:   0.75,    // tapi G tetap di atas B (≠ merah)
+    mBrnSat:     0.35,  mBrnSatF:  0.60,    // kabut sedimen selalu pucat
+    mBrnCv:      0.08,  mBrnCvF:   0.20,    // berserabut, bukan rata
+    mAlgaPx:     0.25,                      // skor → piksel dihitung alga
+    mAirHalus:   0.03,                      // tekstur < ini = air bening terlihat
+    mAlgaSeen:   0.004,                     // cakupan minimum → "alga terlihat"
+    mBandMid:    0.55,                      // batas pita 5–60 vs 61–100
+    mSeeLo:      0.012, mSeeHi:  0.030,     // tekstur air: cadangan tanpa acuan warna
+    mAlgaBlok:   0.85,                      // alga menutupi → air tak lagi terlihat
   };
 
   const _ramp = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
@@ -91,7 +109,21 @@ const Vision = (() => {
     const cv = document.createElement('canvas');
     cv.width = S; cv.height = S;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(imgSource, 0, 0, S, S);
+
+    /* ── Potong bujur sangkar di tengah dulu ────────────────────
+       Sebelumnya di sini `drawImage(img, 0, 0, S, S)`, yang MEREGANGKAN
+       foto apa pun menjadi bujur sangkar. Akibatnya foto dari kamera
+       dalam aplikasi (bingkai video, mis. 4:3 mendatar) dan foto yang
+       diunggah dari galeri (mis. 3:4 tegak) memberi hasil jauh berbeda
+       meski objeknya sama: peregangannya selisih 1,8x, sehingga elips
+       wilayah air jatuh di bagian pemandangan yang berlainan dan
+       lingkaran okuler berubah jadi lonjong. Dengan memotong bujur
+       sangkar TERBESAR di tengah lebih dulu, kedua jalur melihat bidang
+       pandang yang sama, apa pun rasio aspek sumbernya. */
+    const sw = imgSource.width  || imgSource.videoWidth  || S;
+    const sh = imgSource.height || imgSource.videoHeight || S;
+    const sisi = Math.min(sw, sh);
+    ctx.drawImage(imgSource, (sw - sisi) / 2, (sh - sisi) / 2, sisi, sisi, 0, 0, S, S);
     return _analyzePixels(ctx.getImageData(0, 0, S, S).data, S, mode);
   }
 
@@ -367,81 +399,185 @@ const Vision = (() => {
     const n = S * S;
     const lum = new Float32Array(n);
     const sat = new Float32Array(n);
+    const grn = new Float32Array(n);          // (G−R) ÷ luma
+    const gbn = new Float32Array(n);          // (G−B) ÷ luma
 
     let sumR = 0, sumG = 0, sumB = 0;
     for (let i = 0, p = 0; p < n; i += 4, p++) {
       const r = data[i], g = data[i + 1], b = data[i + 2];
-      lum[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+      const l = 0.299 * r + 0.587 * g + 0.114 * b;
+      lum[p] = l;
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       sat[p] = mx > 0 ? (mx - mn) / mx : 0;
+      /* Kromatisitas DINORMALKAN terhadap luma. Ini wajib, bukan hiasan:
+         selisih kanal mentah menyusut di bayangan, sehingga plastik hijau
+         yang teduh menyamar jadi klorofil. Pada foto gayung hijau berisi
+         air bening, 14% bingkai lolos sebagai "alga" sebelum normalisasi
+         ini dipasang — padahal di sana tidak ada alga sama sekali. */
+      const ln = Math.max(l, 20);
+      grn[p] = (g - r) / ln;
+      gbn[p] = (g - b) / ln;
       sumR += r; sumG += g; sumB += b;
     }
 
-    /* ── Wilayah air ───────────────────────────────────────────
-       Elips tengah ±40% luas bingkai: pengguna mengarahkan kamera ke
-       airnya, wadah jatuh di pinggir. Ini penting — pada foto uji, 57%
-       bingkai ternyata ember biru, sehingga seluruh statistik warna
-       menggambarkan embernya, bukan airnya. */
-    const cx = S / 2, cy = S / 2, rx = S * 0.36, ry = S * 0.36;
-    const inEllipse = new Uint8Array(n);
-    for (let y = 0, p = 0; y < S; y++) {
-      const dy = (y - cy) / ry;
-      for (let x = 0; x < S; x++, p++) {
-        const dx = (x - cx) / rx;
-        if (dx * dx + dy * dy <= 1) inEllipse[p] = 1;
-      }
+    /* Tekstur lokal: simpangan baku 9x9 dibagi luma setempat, jadi
+       terang-gelapnya foto tidak ikut terhitung. */
+    const sq = new Float32Array(n);
+    for (let p = 0; p < n; p++) sq[p] = lum[p] * lum[p];
+    const mA = _boxMean(lum, S, 4), mQ = _boxMean(sq, S, 4);
+    const tex = new Float32Array(n);
+    for (let p = 0; p < n; p++)
+      tex[p] = Math.sqrt(Math.max(0, mQ[p] - mA[p] * mA[p])) / Math.max(lum[p], 8);
+
+    /* ── Veto pigmen ───────────────────────────────────────────
+       Klorofil memantulkan kuning-hijau, jadi R tetap tinggi dan
+       (G−R)/L jatuh di 0,05–0,20. Pigmen plastik hijau murni justru
+       0,29–0,56 — ada celah bersih di antaranya. Bila hijau yang
+       DOMINAN di foto ternyata hijau-pigmen, benda hijau itu wadahnya,
+       bukan alga, dan seluruh jalur hijau dimatikan. */
+    let cntH = 0;
+    for (let p = 0; p < n; p++) if (gbn[p] > 0.20) cntH++;
+    let medGrn = 0;
+    if (cntH > 200) {
+      const buf = new Float32Array(cntH);
+      let k = 0;
+      for (let p = 0; p < n; p++) if (gbn[p] > 0.20) buf[k++] = grn[p];
+      medGrn = _percentileF(buf, 0.50, null, 512);
     }
-    /* Buang sorot cahaya & bayangan pekat — keduanya bukan air */
-    const loL = _percentile(lum, 0.05, inEllipse);
-    const hiL = _percentile(lum, 0.95, inEllipse);
-    const water = new Uint8Array(n);
-    let nW = 0;
+    const vetoPigmen = _ramp(CAL.mPigmen - medGrn, 0, CAL.mPigmenBand);
+
+    /* ── Tiga jalur alga ───────────────────────────────────────
+       Tidak bisa satu rumus: alga hijau terang, alga pekat gelap, dan
+       alga coklat berada di tempat yang berjauhan di ruang warna. */
+    const skor = new Float32Array(n);
     for (let p = 0; p < n; p++) {
-      if (inEllipse[p] && lum[p] >= loL && lum[p] <= hiL) { water[p] = 1; nW++; }
+      const bukanPigmen = _ramp(CAL.mPigmen - grn[p], 0, CAL.mPigmenBand);
+
+      /* 1. Klorofil hijau — hijau KEKUNINGAN yang berwarna dan tak menyilaukan */
+      const hijau = _ramp(gbn[p], CAL.mChlGB, CAL.mChlGBF)
+                  * bukanPigmen
+                  * _ramp(grn[p], CAL.mChlLo, CAL.mChlLoF)
+                  * _ramp(sat[p], CAL.mChlSat, CAL.mChlSatF)
+                  * _ramp(CAL.mKilau - lum[p], 0, CAL.mKilauBand);
+
+      /* 2. Hamparan alga pekat — nyaris kelabu tapi bertekstur kuat dan
+            gelap. Foto baskom penuh alga: RGB (49,53,47), saturasi hanya
+            0,15 sehingga uji warna murni menolaknya; teksturnya 0,52. */
+      const mat = _ramp(tex[p], CAL.mMatCv, CAL.mMatCvF)
+                * _ramp(gbn[p], CAL.mMatGB, CAL.mMatGBF)
+                * _ramp(grn[p], -0.15, 0.02)
+                * bukanPigmen
+                * _ramp(CAL.mMatLum - lum[p], 0, CAL.mMatLumBand);
+
+      /* 3. Alga coklat/keemasan (karotenoid) — R jauh di atas G, TAPI G
+            tetap di atas B. Syarat terakhir itu yang menolak ember merah:
+            di sana G ≈ B. Sedimen keruh ditolak oleh saturasi + tekstur:
+            kabut lumpur selalu pucat dan rata, alga berserabut. */
+      const coklat = _ramp(-grn[p], CAL.mBrnGR, CAL.mBrnGRF)
+                   * _ramp(gbn[p], CAL.mBrnGB, CAL.mBrnGBF)
+                   * _ramp(sat[p], CAL.mBrnSat, CAL.mBrnSatF)
+                   * _ramp(tex[p], CAL.mBrnCv, CAL.mBrnCvF);
+
+      skor[p] = clamp((hijau + mat) * vetoPigmen + coklat, 0, 1);
     }
-    if (!nW) { water.set(inEllipse); nW = n; }
 
-    /* ── Saturasi air dibanding wadah ──────────────────────────
-       Wadah diwakili persentil 90 saturasi seluruh bingkai — bagian
-       paling berwarna yang ada. */
-    const satWater  = _percentileF(sat, 0.50, water, 512);
-    const satVessel = Math.max(_percentileF(sat, 0.90, null,  512), 0.05);
-    const satRatio  = satWater / satVessel;
-    const tRatio    = _ramp(CAL.mSatClear - satRatio, 0,
-                            CAL.mSatClear - CAL.mSatTurbid);
-
-    /* ── Detail bawah permukaan ────────────────────────────────
-       Simpangan baku lokal 5x5, diambil MEDIAN-nya supaya daun atau
-       buih yang mengapung di permukaan tidak mengangkat nilainya. */
-    const detail = new Float32Array(n);
-    for (let y = 2; y < S - 2; y++) {
-      for (let x = 2; x < S - 2; x++) {
-        const i = y * S + x;
-        if (!water[i]) continue;
-        let s = 0, s2 = 0;
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            const v = lum[i + dy * S + dx]; s += v; s2 += v * v;
-          }
-        }
-        const m = s / 25;
-        detail[i] = Math.sqrt(Math.max(0, s2 / 25 - m * m));
+    /* ── Wilayah ukur ──────────────────────────────────────────
+       Elips tengah: pengguna mengarahkan kamera ke airnya, wadah dan
+       lantai jatuh di pinggir. */
+    const cx = S / 2, cy = S / 2, rr = S * CAL.mRegion;
+    const wilayah = new Uint8Array(n);
+    let nWil = 0;
+    for (let y = 0, p = 0; y < S; y++) {
+      const dy = (y - cy) / rr;
+      for (let x = 0; x < S; x++, p++) {
+        const dx = (x - cx) / rr;
+        if (dx * dx + dy * dy <= 1) { wilayah[p] = 1; nWil++; }
       }
     }
-    const detailMed = _percentileF(detail, 0.50, water, 256);
-    const tDetail   = _ramp(CAL.mDetailHi - detailMed, 0,
-                            CAL.mDetailHi - CAL.mDetailLo);
 
-    /* Melihat tekstur di bawah permukaan adalah bukti LANGSUNG bahwa air
-       tembus pandang, jadi ia membatalkan dugaan dari warna. Ini yang
-       menyelamatkan wadah putih: di sana warna tidak membawa informasi
-       apa pun, sehingga rasio saturasi sendirian menuduh air jernih
-       sebagai keruh. */
-    const seeThrough  = _ramp(detailMed, CAL.mDetailHi, CAL.mDetailHi * 1.6);
-    const turbidity01 = clamp(_or(tRatio * (1 - 0.8 * seeThrough),
-                                  tDetail * 0.75), 0, 1);
-    const turbidityIndex = Math.round(turbidity01 * 100);
-    const clarityScore   = 100 - turbidityIndex;
+    /* ── Berapa banyak alga, dibanding air bening yang MASIH terlihat ──
+       Ini rumusan yang diminta: "alga sampai menutupi air sehingga hanya
+       terlihat alganya". Jadi penyebutnya bukan luas bingkai (yang ikut
+       berubah bila pengguna memotret dari jauh), melainkan air bening
+       yang masih tampak — piksel halus yang bukan alga. Diuji pada empat
+       foto: gayung bening 0,001 · sedikit kiambang 0,02 · setengah gelas
+       0,39 · baskom penuh 1,00. */
+    /* Masker alga dihitung untuk SELURUH bingkai — acuan saturasi wadah di
+       bawah membaca seluruh bingkai juga, jadi alga di luar elips harus
+       tetap dikecualikan. Cakupannya sendiri hanya dihitung di elips. */
+    const alga = new Uint8Array(n);
+    for (let p = 0; p < n; p++) if (skor[p] > CAL.mAlgaPx) alga[p] = 1;
+
+    let nAlga = 0, nBening = 0;
+    for (let p = 0; p < n; p++) {
+      if (!wilayah[p]) continue;
+      if (alga[p]) nAlga++;
+      else if (tex[p] < CAL.mAirHalus) nBening++;
+    }
+    const algaeCover = nWil ? nAlga / nWil : 0;
+    const algaeSeen  = algaeCover > CAL.mAlgaSeen;
+    const algaeRatio = (nAlga + nBening) ? nAlga / (nAlga + nBening) : 0;
+
+    /* Skala yang diminta: 0 bila tidak ada, 5–60 bila ada sebagian,
+       61–100 bila alga menutupi airnya. */
+    let algaeLevel = 0;
+    if (algaeSeen) {
+      algaeLevel = algaeRatio <= CAL.mBandMid
+        ? Math.round(5 + (algaeRatio / CAL.mBandMid) * 55)
+        : Math.round(61 + ((algaeRatio - CAL.mBandMid) / (1 - CAL.mBandMid)) * 39);
+      algaeLevel = clamp(algaeLevel, 5, 100);
+    }
+
+    /* ── Kejernihan ────────────────────────────────────────────
+       Air jernih meneruskan warna wadah apa adanya; partikel tersuspensi
+       menghamburkan cahaya putih sehingga warnanya MEMUCAT. Jadi ukuran
+       yang dipakai adalah saturasi air ÷ saturasi wadah, bukan "apakah
+       airnya coklat" — sebab air bening di ember merah tetap merah pekat
+       dan akan tertuduh keruh oleh uji warna mentah.
+
+       Piksel alga dikeluarkan dari acuan wadah: kalau tidak, hamparan
+       alga hijau pekat menjadi "benda paling berwarna di bingkai" dan
+       memalsukan acuannya. */
+    const bukanAlga = new Uint8Array(n);
+    for (let p = 0; p < n; p++) bukanAlga[p] = alga[p] ? 0 : 1;
+
+    const loL = _percentile(lum, 0.05, wilayah);
+    const hiL = _percentile(lum, 0.95, wilayah);
+    const air = new Uint8Array(n);
+    let nAir = 0;
+    for (let p = 0; p < n; p++)
+      if (wilayah[p] && !alga[p] && lum[p] >= loL && lum[p] <= hiL) { air[p] = 1; nAir++; }
+    if (nAir < 200) { for (let p = 0; p < n; p++) air[p] = wilayah[p]; nAir = nWil; }
+
+    const satVessel = _percentileF(sat, 0.90, bukanAlga, 512);
+    const satWater  = _percentileF(sat, 0.50, air, 512);
+    const satRatio  = satVessel > 0 ? satWater / satVessel : 0;
+    const brightness = _percentile(lum, 0.50, air) / 255;
+
+    /* Bila tidak ada satu pun benda berwarna di bingkai (wadah putih,
+       latar putih), rasio saturasi tidak membawa informasi apa pun.
+       Daripada menebak dengan yakin, kejernihan diperkirakan dari
+       terangnya saja dan kepercayaan diturunkan. */
+    const adaAcuanWarna = satVessel >= CAL.mColorRef;
+
+    /* Cadangan untuk pemandangan tanpa warna: kalau dasar wadah masih
+       BERTEKSTUR, berarti cahaya menembus airnya. Ini bukti langsung dan
+       tidak butuh acuan warna. Diukur di air saja (piksel alga sudah
+       dikeluarkan), sebab serabut alga juga bertekstur dan akan disalah-
+       artikan sebagai "dasar terlihat". Pada wadah putih sintetis:
+       keruh 0,009 · jernih 0,031. */
+    const texWater = _percentileF(tex, 0.75, air, 512);
+    let clarity01 = adaAcuanWarna
+      ? _ramp(satRatio, 0, CAL.mClearRef)
+      : _ramp(texWater, CAL.mSeeLo, CAL.mSeeHi);
+
+    /* Alga yang menutupi permukaan bukan sedimen, tapi tetap membuat air
+       tidak jernih — dan bila alga menutupi SELURUHNYA, tidak ada lagi air
+       yang terlihat untuk dinilai, sehingga kejernihan mendekati nol. */
+    clarity01 *= (1 - CAL.mAlgaBlok * algaeRatio);
+
+    const clarityScore   = Math.round(clamp(clarity01, 0, 1) * 100);
+    const turbidityIndex = 100 - clarityScore;
 
     let turbidity;
     if      (turbidityIndex < 25) turbidity = 'Jernih';
@@ -449,25 +585,16 @@ const Vision = (() => {
     else if (turbidityIndex < 75) turbidity = 'Keruh';
     else                          turbidity = 'Sangat Keruh';
 
-    /* ── Alga / tumbuhan air yang terlihat ─────────────────────
-       Lemna dan lumut di permukaan berwarna hijau KEKUNINGAN — pada
-       foto uji meanRGB-nya [212,197,99], jadi R justru melebihi G. Uji
-       klorofil mikroskop (`G−R > −8`) menolaknya mentah-mentah. Di sini
-       G dibandingkan B (selisihnya besar, 98) dan toleransi G−R
-       dilonggarkan, dengan syarat pikselnya memang berwarna. */
-    let algae = 0;
-    for (let i = 0, p = 0; p < n; i += 4, p++) {
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      algae += _ramp(g - b, CAL.mGreenBlue, CAL.mGreenBlueF)
-             * _ramp(g - r, CAL.mGreenRed,  CAL.mGreenRedF)
-             * _ramp(sat[p], CAL.mGreenSat, CAL.mGreenSatF);
+    /* Jenis alga yang paling menonjol, untuk keterangan di layar. */
+    let sHijau = 0, sCoklat = 0;
+    for (let p = 0; p < n; p++) {
+      if (!alga[p]) continue;
+      if (grn[p] < -CAL.mBrnGR) sCoklat++; else sHijau++;
     }
-    const algaeCover = algae / n;
-    const algaeSeen  = algaeCover > CAL.mAlgaeSeen;
-    const bloomRisk  = clamp(_ramp(algaeCover, 0.02, 0.35), 0, 1);
+    const algaeType = !algaeSeen ? null : (sCoklat > sHijau ? 'coklat' : 'hijau');
 
+    const bloomRisk = clamp(algaeRatio, 0, 1);
     const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
-    const brightness = _percentileF(lum, 0.50, water, 256) / 255;
 
     let quality = 'baik';
     let qualityNote = 'Perkiraan dari foto air langsung — bukan hasil ' +
@@ -480,12 +607,30 @@ const Vision = (() => {
     } else if (brightness < CAL.tooDark) {
       quality = 'gelap';
       qualityNote = 'Foto terlalu gelap untuk dianalisis. Tambah pencahayaan.';
+    } else if (!adaAcuanWarna) {
+      quality = 'tanpa-acuan';
+      qualityNote = 'Tidak ada benda berwarna di bingkai (wadah/latar putih), ' +
+                    'jadi tingkat kejernihan hanya perkiraan kasar. Pakai ' +
+                    'wadah BERWARNA — biru, merah, atau hijau — agar akurat.';
     }
 
+    /* Rona dinilai dari AIRNYA saja. Rata-rata seluruh bingkai didominasi
+       wadah: pada ember merah berisi air bening, R jauh di atas B sehingga
+       airnya tertuduh "kecoklatan (sedimen)" padahal bening sempurna. */
+    let aR = 0, aG = 0, aB = 0, aN = 0;
+    for (let p = 0; p < n; p++) {
+      if (!air[p]) continue;
+      const i = p * 4;
+      aR += data[i]; aG += data[i + 1]; aB += data[i + 2]; aN++;
+    }
+    if (aN) { aR /= aN; aG /= aN; aB /= aN; }
+
     let colorCast = 'Netral';
-    if      (algaeSeen && bloomRisk > 0.35)  colorCast = 'Kehijauan (indikasi alga)';
-    else if (meanR > meanB + 18)             colorCast = 'Kecoklatan (sedimen)';
-    else if (brightness < 0.28)              colorCast = 'Gelap/pekat';
+    if      (algaeType === 'hijau'  && algaeLevel >= 20) colorCast = 'Kehijauan (indikasi alga)';
+    else if (algaeType === 'coklat' && algaeLevel >= 20) colorCast = 'Kecoklatan (alga/diatom)';
+    /* Sedimen hanya masuk akal bila airnya memang TIDAK jernih. */
+    else if (clarityScore < 60 && aR > aB + 18)          colorCast = 'Kecoklatan (sedimen)';
+    else if (brightness < 0.28 && clarityScore < 60)      colorCast = 'Gelap/pekat';
 
     return {
       clarityScore, turbidityIndex, turbidity,
@@ -499,25 +644,32 @@ const Vision = (() => {
       mode: 'makro',
       particleLoad: 0,
       granularity:  0,
-      algaeSeen, algaeCover: +algaeCover.toFixed(4),
+      algaeSeen, algaeLevel, algaeType,
+      algaeCover: +algaeCover.toFixed(4),
+      algaeRatio: +algaeRatio.toFixed(3),
       quality, qualityNote,
-      /* Selalu di bawah 1: tanpa pola acuan berjarak tetap, angka ini
-         perkiraan — bukan pengukuran. */
-      confidence: quality === 'baik' ? 0.6 : 0.3,
+      /* Selalu di bawah 1: tanpa pola acuan berjarak tetap (tabung
+         kekeruhan atau cakram Secchi), angka ini perkiraan — bukan
+         pengukuran. Tanpa acuan warna di bingkai, lebih rendah lagi. */
+      confidence: quality === 'baik' ? 0.6 : (adaAcuanWarna ? 0.3 : 0.35),
 
       signals: {
         particle:  0,
         color:     0,
-        haze:      +tDetail.toFixed(3),
+        haze:      +(1 - clarity01).toFixed(3),
         field:     +brightness.toFixed(3),
         fieldGate: 1,
-        edge:      +detailMed.toFixed(2),
+        edge:      0,
         fov:       false,
-        fovFrac:   +(nW / n).toFixed(3),
+        fovFrac:   +(nWil / n).toFixed(3),
         fovIou:    null,
         satWater:  +satWater.toFixed(3),
         satVessel: +satVessel.toFixed(3),
         satRatio:  +satRatio.toFixed(3),
+        colorRef:  adaAcuanWarna,
+        texWater:  +texWater.toFixed(4),
+        medGrn:    +medGrn.toFixed(3),
+        pigmentVeto: +vetoPigmen.toFixed(3),
       },
     };
   }

@@ -157,6 +157,11 @@ const DB = (() => {
       mode:           _str(water.mode, 12, 'mikroskop'),
       algaeSeen:      water.algaeSeen === true,
       algaeCover:     _clamp(_round(water.algaeCover, 4), 0, 1),
+      /* Skala 0–100 yang ditampilkan ke pengguna: 0 tidak ada,
+         5–60 ada sebagian, 61–100 alga menutupi airnya. */
+      algaeLevel:     _clamp(Math.round(water.algaeLevel || 0), 0, 100),
+      algaeType:      water.algaeType || null,
+      algaeRatio:     _clamp(_round(water.algaeRatio, 3), 0, 1),
       /* Bidang pandang okuler terdeteksi? Membedakan foto mikroskop dari
          foto air biasa — keduanya perlu ambang yang berbeda. */
       fovDetected:    water.signals?.fov === true,

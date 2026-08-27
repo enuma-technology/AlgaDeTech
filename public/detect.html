@@ -351,7 +351,7 @@
         <div class="water-grid">
           <div class="water-stat"><div class="ws-val" id="water-clarity">—</div><div class="ws-lbl">Kejernihan</div></div>
           <div class="water-stat"><div class="ws-val" id="water-turb">—</div><div class="ws-lbl">Kekeruhan</div></div>
-          <div class="water-stat"><div class="ws-val" id="water-bloom">—</div><div class="ws-lbl">Risiko Alga</div></div>
+          <div class="water-stat"><div class="ws-val" id="water-bloom">—</div><div class="ws-lbl" id="water-bloom-lbl">Risiko Alga</div></div>
         </div>
         <div class="water-cast" id="water-cast">—</div>
         <!-- Peringatan mutu foto: muncul hanya bila foto tidak layak dianalisis -->
@@ -818,9 +818,10 @@ function setPhotoMode(mode) {
   pasif.classList.remove('active'); pasif.setAttribute('aria-checked', 'false');
 
   document.getElementById('mode-note').innerHTML = mode === 'makro'
-    ? 'Foto air langsung di ember/sungai — hanya <b>tingkat kejernihan</b> yang dianalisis, ' +
-      'plus alga bila terlihat. Spesies butuh mikroskop. Hasilnya perkiraan: ' +
-      'kedalaman air, warna wadah, dan cahaya ikut berpengaruh.'
+    ? 'Foto air langsung di ember/sungai — dianalisis <b>tingkat kejernihan, ' +
+      'kekeruhan, dan tingkat alga</b>. Nama spesies butuh mikroskop.<br/>' +
+      '📸 Paling akurat bila difoto <b>dari atas</b> dan wadahnya <b>berwarna</b> ' +
+      '(biru/merah/hijau) — wadah putih membuat kejernihan hanya bisa ditaksir kasar.'
     : 'Foto lewat okuler foldscope — kejernihan air <b>dan</b> spesies alga dianalisis.';
 
   /* Panduan bidik lingkaran hanya relevan untuk bidang pandang okuler */
@@ -898,7 +899,14 @@ function renderResults(r) {
     document.getElementById('water-card').style.display = 'block';
     document.getElementById('water-clarity').textContent = r.water.clarityScore + '%';
     document.getElementById('water-turb').textContent    = r.water.turbidity;
-    document.getElementById('water-bloom').textContent   = Math.round(r.water.bloomRisk * 100) + '%';
+    /* Mode makro memakai skala tingkat alga yang diminta: 0 tidak ada,
+       5–60 ada sebagian, 61–100 alga menutupi airnya. */
+    const makroAlga = r.water.mode === 'makro';
+    document.getElementById('water-bloom').textContent =
+      makroAlga ? String(r.water.algaeLevel ?? 0)
+                : Math.round(r.water.bloomRisk * 100) + '%';
+    document.getElementById('water-bloom-lbl').textContent =
+      makroAlga ? _pitaAlga(r.water.algaeLevel ?? 0) : 'Risiko Alga';
     document.getElementById('water-cast').textContent    = '💧 Warna dominan: ' + r.water.colorCast;
 
     /* Foto yang tidak layak dianalisis (terlalu gelap/silau/kosong/buram)
@@ -941,9 +949,10 @@ function renderResults(r) {
     note.innerHTML = r.water?.mode === 'makro'
       ? `💧 <b>Mode Foto Air Langsung</b><br/>
          ${r.water.algaeSeen
-            ? `Terlihat <b>alga atau tumbuhan air</b> di permukaan (sekitar
-               ${(r.water.algaeCover*100).toFixed(1)}% bidang foto). `
-            : 'Tidak terlihat alga di permukaan foto. '}
+            ? `Tingkat alga <b>${r.water.algaeLevel}</b> dari 100 —
+               ${_pitaAlga(r.water.algaeLevel).toLowerCase()}${
+                 r.water.algaeType ? `, condong <b>${r.water.algaeType}</b>` : ''}. `
+            : 'Tidak terdeteksi alga pada foto ini (tingkat 0). '}
          Nama spesies tidak bisa ditentukan dari foto jarak jauh — ambil sampel
          lewat <b>foldscope</b> untuk itu.`
       : `🔬 <b>Mode Analisis Kualitas Air</b><br/>
@@ -999,6 +1008,14 @@ function _mockResult(loc) {
              bloomRisk: 0, colorCast: 'Tidak terbaca', greenRatio: 0.33, brightness: 0.5 }
   };
 }
+/* Pita tingkat alga sesuai skala yang diminta:
+   0 = tidak ada · 5–60 = ada sebagian · 61–100 = menutupi airnya. */
+function _pitaAlga(level) {
+  if (!level)      return 'Tidak Ada Alga';
+  if (level <= 60) return 'Alga Sebagian';
+  return 'Alga Memenuhi Air';
+}
+
 function _healthDesc(r) {
   /* Mutu foto rendah → jangan sajikan angka seolah-olah pasti */
   if (r.water?.quality && r.water.quality !== 'baik') {
@@ -1007,7 +1024,9 @@ function _healthDesc(r) {
   if (r.water?.mode === 'makro') {
     return `Perkiraan dari foto air langsung: ${r.water.turbidity.toLowerCase()} · ` +
       `kejernihan ${r.water.clarityScore}%. ` +
-      (r.water.algaeSeen ? 'Terlihat alga/tumbuhan air. 🟢' : '');
+      (r.water.algaeSeen
+        ? `Tingkat alga ${r.water.algaeLevel}/100 — ${_pitaAlga(r.water.algaeLevel).toLowerCase()}. 🟢`
+        : 'Tidak terdeteksi alga. 💧');
   }
   if (!r.species?.length && r.water) {
     return `Air ${r.water.turbidity.toLowerCase()} · kejernihan ${r.water.clarityScore}%. ` +
@@ -1029,7 +1048,8 @@ function _algieComment(r) {
        citra mikroskop dan tidak akan menolong foto jarak jauh. */
     const dasar = `Dari foto air langsung, airnya terlihat ${r.water.turbidity.toLowerCase()} `
                 + `(kejernihan ${r.water.clarityScore}%). `;
-    if (r.water.algaeSeen)  return dasar + `Aku juga melihat alga atau tumbuhan air di permukaannya. Untuk tahu jenisnya, ambil sampelnya lewat foldscope ya! 🟢`;
+    if (r.water.algaeLevel >= 61) return dasar + `Alganya sampai menutupi permukaan air (tingkat ${r.water.algaeLevel}/100) — airnya hampir tidak terlihat lagi. Ini tanda mekar alga yang perlu diperhatikan. Untuk tahu jenisnya, ambil sampelnya lewat foldscope ya! ⚠️🟢`;
+    if (r.water.algaeSeen)  return dasar + `Aku melihat alga di sebagian airnya (tingkat ${r.water.algaeLevel}/100). Untuk tahu jenisnya, ambil sampelnya lewat foldscope ya! 🟢`;
     if (r.water.turbidityIndex > 60) return dasar + `Kekeruhan setinggi ini bisa berarti sedimen atau bahan organik. Ingat, ini perkiraan — foldscope memberi hasil yang jauh lebih pasti. 🌫️`;
     return dasar + `Ini perkiraan dari jarak jauh; untuk hasil yang bisa dipertanggungjawabkan, pakai foldscope. 💧`;
   }

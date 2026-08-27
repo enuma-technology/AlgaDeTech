@@ -1,6 +1,10 @@
-berkas,kondisi,catatan
-bakteri1.webp,,isi kolom kondisi: bersih | agak keruh | keruh | sangat keruh
-bakteri2.jpg,,
-bakterialgahijau.jpeg,,alga hijau (klorofil) di bawah mikroskop
-bakterialgacoklat.jpeg,,alga/diatom coklat di bawah mikroskop
-fotoair.jpg,,foto air langsung di ember (mode makro)
+berkas,kondisi,tingkat_alga,catatan
+bakteri1.webp,,,mikroskop — isi kondisi: bersih | agak keruh | keruh | sangat keruh
+bakteri2.jpg,,,mikroskop
+bakterialgahijau.jpeg,,,mikroskop — alga hijau (klorofil)
+bakterialgacoklat.jpeg,,,mikroskop — alga/diatom coklat
+fotoair1.jpg,keruh,7,makro — ember BIRU, air berkabut, ada kiambang
+fotoair2.jpg,bersih,0,makro — ember MERAH, air bening sampai dasar
+sampel1.jpg,bersih,0,makro — gayung HIJAU air bening (jebakan: hijau = plastik)
+sampel2.jpg,,100,makro — baskom putih penuh alga hijau berserabut
+sampel4.jpg,,44,makro — gelas bening, alga mengisi setengah bawah

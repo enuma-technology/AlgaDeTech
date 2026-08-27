@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 DIR     = os.path.dirname(os.path.abspath(__file__))
 RUNNER  = os.path.join(DIR, 'jalankan.js')
@@ -41,10 +41,30 @@ def analisis(rgba: bytes, mode: str = 'mikroskop') -> dict:
     return json.loads(out)
 
 
-def dari_berkas(path: str, mode: str = 'mikroskop') -> dict:
-    """Tiru analyzeWater(): gambar direntang ke bujur sangkar S x S."""
-    im = Image.open(path).convert('RGBA').resize((S, S), Image.BILINEAR)
-    return analisis(im.tobytes(), mode)
+def dari_berkas(path: str, mode: str = 'mikroskop', aspek: float | None = None) -> dict:
+    """Tiru analyzeWater(): potong bujur sangkar di TENGAH lalu perkecil.
+
+    Harus persis sama dengan vision.js. Dulu di sini gambar direntang
+    langsung ke S x S, sama seperti bug yang membuat foto kamera dan foto
+    unggahan memberi hasil berbeda.
+
+    `aspek` (lebar/tinggi) memangkas dulu ke rasio itu — dipakai untuk
+    menguji bahwa hasilnya TIDAK berubah walau rasio bingkainya berubah.
+    """
+    im = ImageOps.exif_transpose(Image.open(path)).convert('RGBA')
+    if aspek:
+        w, h = im.size
+        th = int(round(w / aspek))
+        if th <= h:
+            im = im.crop((0, (h - th) // 2, w, (h - th) // 2 + th))
+        else:
+            tw = int(round(h * aspek))
+            im = im.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h))
+    w, h = im.size
+    sisi = min(w, h)
+    im = im.crop(((w - sisi) // 2, (h - sisi) // 2,
+                  (w - sisi) // 2 + sisi, (h - sisi) // 2 + sisi))
+    return analisis(im.resize((S, S), Image.BILINEAR).tobytes(), mode)
 
 
 def dari_array(a: np.ndarray, mode: str = 'mikroskop') -> dict:
@@ -211,8 +231,9 @@ def cetak(nama, r, harapan=None, label=None, warna=None, alga=None):
              f" fov={fov} {s.get('fovFrac', 1):.2f}"
              f" bloom={r['bloomRisk']:.2f} {r['colorCast'][:11]:<11}"
              f" {r.get('mode','?')[:5]}"
-             + (f" alga={'ya ' if r.get('algaeSeen') else 'tdk'}"
-                f"({r.get('algaeCover', 0)*100:.1f}%)"
+             + (f" jernih={r['clarityScore']:>3}"
+                f" alga={r.get('algaeLevel', 0):>3}"
+                f"/{(r.get('algaeType') or '-')[:6]:<6}"
                 if r.get('mode') == 'makro' else ''))
     lulus, status = True, ''
     if harapan:
@@ -251,6 +272,19 @@ def uji_sintetis():
     return gagal
 
 
+# Harapan untuk foto lapangan di ml/kalibrasi/foto/.
+#   mode, (jernih_lo, jernih_hi), (alga_lo, alga_hi)
+# Aturan yang diminta: air bening → kejernihan > 70; keruh → < 70.
+# Tingkat alga: 0 tidak ada · 5–60 ada sebagian · 61–100 menutupi air.
+HARAPAN_FOTO = {
+    'fotoair1.jpg': ('makro',     (0, 69),   (5, 25),   'ember biru, air berkabut'),
+    'fotoair2.jpg': ('makro',     (70, 100), (0, 0),    'ember merah, air bening'),
+    'sampel1.jpg':  ('makro',     (70, 100), (0, 0),    'gayung HIJAU air bening — jebakan pigmen'),
+    'sampel2.jpg':  ('makro',     None,      (61, 100), 'baskom penuh alga'),
+    'sampel4.jpg':  ('makro',     None,      (5, 60),   'gelas, alga setengah bagian'),
+}
+
+
 def uji_foto():
     if not os.path.isdir(FOTO):
         return 0
@@ -265,16 +299,62 @@ def uji_foto():
     if not berkas:
         return 0
     print(f"\n── Foto nyata (S={S}) ───────────────────────────────────")
+    gagal = 0
     for f in berkas:
-        # Foto air langsung dikenali dari awalan namanya; sisanya mikroskop.
-        mode = 'makro' if f.startswith('fotoair') else 'mikroskop'
-        cetak(f"{f} [{mode}]", dari_berkas(os.path.join(FOTO, f), mode),
-              None, label.get(f))
-    if not label:
-        print("\n  Belum ada label.csv — angka di atas belum bisa dinilai"
-              "\n  benar atau salah. Isi label.csv (berkas,kondisi) dengan"
-              "\n  kondisi air sebenarnya agar ambang di CAL bisa disetel.")
-    return 0
+        h = HARAPAN_FOTO.get(f)
+        mode = h[0] if h else 'mikroskop'
+        r = dari_berkas(os.path.join(FOTO, f), mode)
+        ok = cetak(f"{f} [{mode}]", r, None, label.get(f))
+        if h:
+            jer, alg, catatan = h[1], h[2], h[3]
+            if jer and not (jer[0] <= r['clarityScore'] <= jer[1]):
+                ok = False
+                print(f"      GAGAL kejernihan: {r['clarityScore']} "
+                      f"(harap {jer[0]}-{jer[1]}) — {catatan}")
+            if alg and not (alg[0] <= r.get('algaeLevel', 0) <= alg[1]):
+                ok = False
+                print(f"      GAGAL alga: {r.get('algaeLevel', 0)} "
+                      f"(harap {alg[0]}-{alg[1]}) — {catatan}")
+        if not ok:
+            gagal += 1
+    return gagal
+
+
+def uji_rasio():
+    """Foto kamera dan foto unggahan harus memberi angka yang MIRIP.
+
+    Objeknya sama, hanya bingkainya berbeda: kamera dalam aplikasi memberi
+    bingkai video (mis. 4:3 mendatar), galeri memberi foto penuh (mis. 3:4
+    tegak). Dulu keduanya diregangkan ke bujur sangkar sehingga hasilnya
+    jauh berbeda. Uji ini memotong foto yang SAMA ke beberapa rasio dan
+    menuntut sebarannya tetap rapat.
+    """
+    rasio = [('3:4 tegak', 0.75), ('1:1', 1.0), ('4:3 datar', 4 / 3),
+             ('16:9 datar', 16 / 9)]
+    print(f"\n── Kekebalan rasio aspek (kamera vs unggahan) ───────────")
+    print(f"  {'foto':<14}" + ''.join(f"{n:>13}" for n, _ in rasio)
+          + f"{'rentang':>10}")
+    gagal = 0
+    for f, (mode, _, _, _) in HARAPAN_FOTO.items():
+        jalur = os.path.join(FOTO, f)
+        if not os.path.exists(jalur):
+            continue
+        jer, alg = [], []
+        for _, a in rasio:
+            r = dari_berkas(jalur, mode, aspek=a)
+            jer.append(r['clarityScore']); alg.append(r.get('algaeLevel', 0))
+        rj, ra = max(jer) - min(jer), max(alg) - min(alg)
+        tanda = ''
+        # Sudut pandang memang berbeda, jadi tidak dituntut sama persis —
+        # tapi selisihnya harus kecil, bukan puluhan poin.
+        if rj > 20 or ra > 20:
+            gagal += 1; tanda = f'  GAGAL (jernih±{rj}, alga±{ra})'
+        print(f"  {f[:13]:<14}"
+              + ''.join(f"{j:>6}/{a:<6}" for j, a in zip(jer, alg))
+              + f"{max(rj, ra):>10}{tanda}")
+    print("  (kolom = kejernihan/tingkat-alga; rentang = selisih maks)")
+    print(f"\n  {'SEMUA LULUS' if not gagal else str(gagal) + ' GAGAL'}")
+    return gagal
 
 
 if __name__ == '__main__':
@@ -283,5 +363,6 @@ if __name__ == '__main__':
     if arg != '--foto':
         gagal += uji_sintetis()
     if arg != '--sintetis':
-        uji_foto()
+        gagal += uji_foto()
+        gagal += uji_rasio()
     sys.exit(1 if gagal else 0)

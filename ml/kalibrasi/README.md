@@ -10,7 +10,7 @@ tayang.
 ```bash
 python3 ml/kalibrasi/kalibrasi.py             # semuanya
 python3 ml/kalibrasi/kalibrasi.py --sintetis  # regresi saja (cepat)
-python3 ml/kalibrasi/kalibrasi.py --foto      # foto nyata saja
+python3 ml/kalibrasi/kalibrasi.py --foto      # foto nyata + uji rasio aspek
 ```
 
 Butuh `python3` (Pillow + numpy) dan `node`. Keluar dengan kode 1 bila ada
@@ -19,9 +19,14 @@ adegan sintetis yang gagal.
 ## Menambah foto
 
 1. Salin foto ke `ml/kalibrasi/foto/`.
-2. Tambahkan barisnya di `label.csv` dengan **kondisi air yang sebenarnya**:
-   `bersih`, `agak keruh`, `keruh`, atau `sangat keruh`.
-3. Jalankan ulang.
+2. Tambahkan barisnya di `label.csv` dengan **kondisi air yang sebenarnya**
+   (`bersih`, `agak keruh`, `keruh`, `sangat keruh`) dan `tingkat_alga` 0–100.
+3. Untuk foto yang harus lulus otomatis, tambahkan juga ke `HARAPAN_FOTO`
+   di `kalibrasi.py` beserta rentang kejernihan dan tingkat alganya.
+4. Jalankan ulang.
+
+> Foto berhak cipta (mis. hasil unduhan stok) **jangan** dimasukkan ke
+> repositori — uji secara lokal saja.
 
 Label itu bagian yang tidak bisa ditebak dari gambar. Tanpa label, angka
 yang keluar hanya bisa dibandingkan satu sama lain — tidak bisa dinilai
@@ -51,6 +56,68 @@ satu foto terbaca benar sering diam-diam merusak kasus lain. Yang dijaga:
 | `terlalu_gelap` / `silau` | mutu foto buruk ditandai, bukan dilaporkan seolah pasti |
 | `makro_jernih_biru` … `makro_keruh_putih` | jalur cahaya pantul benar di wadah berwarna **dan** putih |
 | `makro_alga_permukaan` / `_tanpa_alga` | lemna kuning-hijau terdeteksi, dan tidak ada positif palsu |
+
+## Tiga jalur deteksi alga (mode makro)
+
+Satu rumus warna tidak cukup: alga hijau terang, hamparan alga pekat, dan
+alga coklat berada di tempat yang berjauhan di ruang warna.
+
+| Jalur | Ciri | Contoh terukur |
+|---|---|---|
+| Klorofil hijau | hijau **kekuningan**, berwarna, tak menyilaukan | gelas alga: RGB (81,94,23) |
+| Hamparan pekat | nyaris kelabu tapi **gelap dan bertekstur kuat** | baskom penuh: (49,53,47), tekstur 0,52 |
+| Coklat/karotenoid | R jauh di atas G, **tapi G tetap di atas B** | rumput laut: (117,84,13) |
+
+Syarat terakhir pada jalur coklat yang menolak **ember merah**: di sana
+G ≈ B. Sedimen ditolak oleh saturasi + tekstur — kabut lumpur selalu pucat
+dan rata, alga berserabut.
+
+### Jebakan wadah hijau, dan kenapa kromatisitas dinormalkan
+
+Gayung plastik hijau berisi air bening pernah terbaca **alga 100%**.
+Pembedanya fisika pigmen: klorofil memantulkan kuning-hijau sehingga R
+tetap tinggi, jadi `(G−R)/luma` jatuh di **0,05–0,20**. Pigmen plastik
+hijau murni justru **0,29–0,56** — ada celah bersih di antaranya.
+
+Pembagian terhadap luma itu wajib, bukan hiasan: selisih kanal **mentah**
+menyusut di bayangan, sehingga plastik hijau yang teduh menyamar jadi
+klorofil. Ditambah dua penahan lagi — piksel paling terang ditolak (kilau
+plastik mengencerkan warna), dan bila hijau yang **dominan** di foto
+ternyata hijau-pigmen, seluruh jalur hijau dimatikan karena benda hijau
+itu wadahnya.
+
+Hasil pada foto uji: gayung hijau **0**, kiambang **7**, setengah gelas
+**44**, baskom penuh **100**.
+
+### Skala tingkat alga
+
+Penyebutnya bukan luas bingkai — kalau begitu, memotret dari lebih jauh
+akan menurunkan angkanya padahal airnya sama. Yang dipakai adalah
+**alga ÷ (alga + air bening yang masih terlihat)**, sesuai maksudnya:
+"alga sampai menutupi air sehingga hanya terlihat alganya".
+
+| Rasio | Tingkat | Arti |
+|---|---|---|
+| alga tak terdeteksi | **0** | tidak ada alga |
+| 0 … 0,55 | **5–60** | ada alga sebagian |
+| 0,55 … 1,0 | **61–100** | alga menutupi airnya |
+
+## Foto kamera lawan foto unggahan
+
+Dulu `analyzeWater()` memanggil `drawImage(img, 0, 0, S, S)`, yang
+**meregangkan** foto apa pun menjadi bujur sangkar. Kamera dalam aplikasi
+memberi bingkai video (mis. 4:3 mendatar), galeri memberi foto penuh (mis.
+3:4 tegak) — peregangannya selisih 1,8x, sehingga elips wilayah air jatuh
+di bagian pemandangan yang berlainan dan lingkaran okuler berubah lonjong.
+Objek yang sama memberi angka yang jauh berbeda; pada foto gayung, 36
+lawan 58.
+
+Perbaikannya: potong **bujur sangkar terbesar di tengah** lebih dulu,
+sehingga kedua jalur melihat bidang pandang yang sama apa pun rasio
+aspeknya. `uji_rasio()` menjaga ini — foto yang sama dipotong ke 3:4, 1:1,
+4:3, dan 16:9, dan selisihnya harus tetap di bawah 20 poin. Sudut pandang
+memang tidak akan pernah sama persis, jadi yang dituntut kedekatan, bukan
+kesamaan mutlak.
 
 ## Hijau lawan coklat
 
