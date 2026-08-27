@@ -665,9 +665,19 @@ const DB = (() => {
      SPECIES
   ══════════════════════════════════════════════ */
 
-  async function getSpeciesList() {
+  /* `relevan: false` menandai dokumen yang sudah DIGANTIKAN — spesies laut
+     dan industri yang tidak relevan untuk sungai air tawar, serta entri
+     lama yang kini punya datasheet genus yang lebih lengkap. Dokumennya
+     sengaja tidak dihapus supaya bisa dikembalikan, tapi harus disaring:
+     dibiarkan lolos, _matchSpecies() bisa mendapat dua kandidat untuk
+     genus yang sama dan memilih yang salah.
+
+     Disaring di klien, bukan lewat .where(), agar dokumen lama yang belum
+     punya field `relevan` sama sekali tetap ikut terbaca. */
+  async function getSpeciesList({ semua = false } = {}) {
     const snap = await db.collection(COL.species).orderBy('name').get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return semua ? list : list.filter(s => s.relevan !== false);
   }
 
   async function getSpecies(id) {

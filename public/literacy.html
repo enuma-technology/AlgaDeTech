@@ -285,20 +285,60 @@ function renderArticles() {
   bindRipples();
 }
 
+/* Datasheet dimuat dari Firestore, bukan lagi daftar tetap di berkas ini.
+   STATIC_SPECIES tinggal jadi cadangan bila jaringan mati sehingga
+   halaman tidak pernah kosong sama sekali. */
+let SPECIES_DB = null;
+
+const _TAG_INDIKATOR = {
+  bersih:   'tag-good', ringan: 'tag-info', sedang: 'tag-warn',
+  berat:    'tag-bad',  eutrofik: 'tag-bad',
+};
+
+async function muatSpecies() {
+  try {
+    const list = await DB.getSpeciesList();
+    /* Datasheet genus punya field `kelompok`; entri lama tidak. Kalau
+       tidak satu pun yang punya, berarti seed belum dijalankan — pakai
+       cadangan daripada menampilkan data setengah jadi. */
+    SPECIES_DB = list.length ? list : STATIC_SPECIES;
+  } catch (err) {
+    console.error('[literacy] Gagal memuat datasheet:', err);
+    SPECIES_DB = STATIC_SPECIES;
+  }
+  renderSpecies();
+}
+
 function renderSpecies() {
-  let spp = STATIC_SPECIES;
-  if (searchQ) spp = spp.filter(s => s.name.toLowerCase().includes(searchQ) || s.klass.toLowerCase().includes(searchQ));
   const list = document.getElementById('species-list');
-  if (!spp.length) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">🦠</div><div class="empty-title">Spesies tidak ditemukan</div></div>`;
+  if (!SPECIES_DB) {
+    list.innerHTML = stateEmpty('⏳', 'Memuat datasheet…');
     return;
   }
-  list.innerHTML = spp.map(s => `
+  let spp = SPECIES_DB;
+  if (searchQ) {
+    const q = searchQ;
+    spp = spp.filter(s => [s.name, s.klass, s.namaLokal, s.kelompok, s.ciri]
+      .some(v => (v || '').toLowerCase().includes(q)));
+  }
+  if (!spp.length) {
+    list.innerHTML = stateEmpty('🦠', 'Spesies tidak ditemukan',
+                                'Coba kata kunci lain, misalnya "diatom" atau "benang".');
+    return;
+  }
+  list.innerHTML = spp.map(s => {
+    const tag = s.statusClass || _TAG_INDIKATOR[s.indicator] || 'tag-info';
+    const sub = [s.kelompok, s.klass].filter(Boolean).join(' · ') || s.klass || '';
+    return `
     <div class="sp-item rip" onclick="navigate('article.html?species=${s.id}')">
-      <div class="sp-avatar">${s.emoji}</div>
-      <div style="flex:1"><div class="sp-info-name">${s.name}</div><div class="sp-info-class">${s.klass}</div></div>
-      <span class="sp-status ${s.statusClass}">${s.status}</span>
-    </div>`).join('');
+      <div class="sp-avatar">${s.emoji || '🦠'}</div>
+      <div style="flex:1">
+        <div class="sp-info-name">${s.name}</div>
+        <div class="sp-info-class">${sub}${s.ukuranUm ? ' · ' + s.ukuranUm : ''}</div>
+      </div>
+      <span class="sp-status ${tag}">${s.status || s.indicator || ''}</span>
+    </div>`;
+  }).join('');
   bindRipples();
 }
 
@@ -309,6 +349,7 @@ function catLabel(c) {
 
 document.addEventListener('DOMContentLoaded', () => {
   renderArticles();
+  muatSpecies();                 // datasheet dari Firestore, tidak menunggu
   /* Handle search query from URL */
   const q = new URLSearchParams(location.search).get('q');
   if (q) { document.getElementById('search-input').value = q; handleSearch(q); }

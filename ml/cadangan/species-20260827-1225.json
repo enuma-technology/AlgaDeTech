@@ -1,0 +1,376 @@
+{
+  "documents": [
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_chlorella",
+      "fields": {
+        "emoji": {
+          "stringValue": "🟢"
+        },
+        "status": {
+          "stringValue": "Indikator Sehat"
+        },
+        "habitat": {
+          "stringValue": "Air tawar jernih, beroksigen baik"
+        },
+        "klass": {
+          "stringValue": "Chlorophyceae"
+        },
+        "name": {
+          "stringValue": "Chlorella"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "desc": {
+          "stringValue": "Alga hijau bersel tunggal kaya klorofil. Indikator perairan sehat dan beroksigen baik; banyak dipakai untuk bioremediasi dan suplemen."
+        },
+        "indicator": {
+          "stringValue": "bersih"
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_dunaliella",
+      "fields": {
+        "desc": {
+          "stringValue": "Alga hijau tanpa dinding sel yang tahan kadar garam ekstrem, berubah kemerahan saat stres (produksi beta-karoten). Menandakan perairan bersalinitas tinggi."
+        },
+        "habitat": {
+          "stringValue": "Perairan hipersalin (tambak garam)"
+        },
+        "klass": {
+          "stringValue": "Chlorophyceae"
+        },
+        "indicator": {
+          "stringValue": "ringan"
+        },
+        "emoji": {
+          "stringValue": "🟠"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "status": {
+          "stringValue": "Halofil"
+        },
+        "name": {
+          "stringValue": "Dunaliella_salina"
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_effrenium",
+      "fields": {
+        "name": {
+          "stringValue": "Effrenium"
+        },
+        "habitat": {
+          "stringValue": "Perairan laut hangat"
+        },
+        "indicator": {
+          "stringValue": "sedang"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "klass": {
+          "stringValue": "Dinophyceae"
+        },
+        "emoji": {
+          "stringValue": "🟡"
+        },
+        "desc": {
+          "stringValue": "Dinoflagelata bebas (kerabat simbion karang). Kelimpahan tinggi perlu dipantau karena sebagian dinoflagelata berkaitan dengan blooming."
+        },
+        "status": {
+          "stringValue": "Dinoflagelata"
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_haematococcus",
+      "fields": {
+        "emoji": {
+          "stringValue": "🔴"
+        },
+        "klass": {
+          "stringValue": "Chlorophyceae"
+        },
+        "name": {
+          "stringValue": "Haematococcus"
+        },
+        "status": {
+          "stringValue": "Penanda Stres"
+        },
+        "habitat": {
+          "stringValue": "Genangan air tawar sementara"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "indicator": {
+          "stringValue": "ringan"
+        },
+        "desc": {
+          "stringValue": "Alga hijau yang menumpuk astaxanthin merah saat stres lingkungan (cahaya/nutrien). Perubahan warnanya menandakan kondisi perairan yang berubah."
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_platymonas",
+      "fields": {
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "indicator": {
+          "stringValue": "bersih"
+        },
+        "status": {
+          "stringValue": "Indikator Sehat"
+        },
+        "desc": {
+          "stringValue": "Mikroalga hijau berflagela, umum di perairan payau/laut bersih. Sering dibudidayakan sebagai pakan alami; kehadirannya menandakan air berkualitas baik."
+        },
+        "emoji": {
+          "stringValue": "🟢"
+        },
+        "habitat": {
+          "stringValue": "Perairan payau & laut bersih"
+        },
+        "klass": {
+          "stringValue": "Chlorodendrophyceae"
+        },
+        "name": {
+          "stringValue": "Platymonas"
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/d_porphyridium",
+      "fields": {
+        "desc": {
+          "stringValue": "Alga merah bersel tunggal penghasil polisakarida & pigmen fikoeritrin. Umum pada permukaan lembap; indikator perairan dengan nutrien sedang."
+        },
+        "habitat": {
+          "stringValue": "Tanah/perairan lembap, air tawar-payau"
+        },
+        "indicator": {
+          "stringValue": "ringan"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T09:42:21.215Z"
+        },
+        "name": {
+          "stringValue": "Porphyridium"
+        },
+        "klass": {
+          "stringValue": "Porphyridiophyceae"
+        },
+        "status": {
+          "stringValue": "Alga Merah"
+        },
+        "emoji": {
+          "stringValue": "🔴"
+        }
+      },
+      "createTime": "2026-08-02T09:42:21.318760Z",
+      "updateTime": "2026-08-02T09:42:21.318760Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s1",
+      "fields": {
+        "indicator": {
+          "stringValue": "bersih"
+        },
+        "klass": {
+          "stringValue": "Chlorophyceae"
+        },
+        "name": {
+          "stringValue": "Chlorella vulgaris"
+        },
+        "status": {
+          "stringValue": "Indikator Sehat"
+        },
+        "emoji": {
+          "stringValue": "🟢"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        },
+        "habitat": {
+          "stringValue": "Air tawar jernih, kolam, sungai beroksigen baik"
+        },
+        "desc": {
+          "stringValue": "Mikroalga hijau bersel tunggal yang umum di perairan bersih. Kehadirannya dalam jumlah seimbang menandakan ekosistem sungai yang sehat dan kaya oksigen."
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s2",
+      "fields": {
+        "desc": {
+          "stringValue": "Organisme fleksibel yang dapat berfotosintesis sekaligus memakan bahan organik. Dominasinya menandakan tingginya beban bahan organik (pencemaran)."
+        },
+        "klass": {
+          "stringValue": "Euglenophyta"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        },
+        "indicator": {
+          "stringValue": "eutrofik"
+        },
+        "emoji": {
+          "stringValue": "🟡"
+        },
+        "status": {
+          "stringValue": "Organik Tinggi"
+        },
+        "name": {
+          "stringValue": "Euglena sp."
+        },
+        "habitat": {
+          "stringValue": "Perairan kaya bahan organik, air tergenang"
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s3",
+      "fields": {
+        "habitat": {
+          "stringValue": "Air tawar dangkal, arus lambat"
+        },
+        "name": {
+          "stringValue": "Spirogyra sp."
+        },
+        "status": {
+          "stringValue": "Netral"
+        },
+        "emoji": {
+          "stringValue": "🔵"
+        },
+        "klass": {
+          "stringValue": "Zygnematophyceae"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        },
+        "desc": {
+          "stringValue": "Alga hijau berfilamen dengan kloroplas spiral khas. Umum di perairan dengan nutrien sedang; bukan indikator ekstrem baik maupun buruk."
+        },
+        "indicator": {
+          "stringValue": "ringan"
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s4",
+      "fields": {
+        "name": {
+          "stringValue": "Microcystis sp."
+        },
+        "klass": {
+          "stringValue": "Cyanobacteria"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        },
+        "indicator": {
+          "stringValue": "eutrofik"
+        },
+        "emoji": {
+          "stringValue": "🔴"
+        },
+        "desc": {
+          "stringValue": "Cyanobacteria pembentuk blooming yang dapat menghasilkan toksin (microcystin). Dominasinya adalah tanda kuat eutrofikasi dan bahaya bagi air."
+        },
+        "habitat": {
+          "stringValue": "Perairan kaya fosfat & nitrogen, suhu hangat"
+        },
+        "status": {
+          "stringValue": "Eutrofikasi"
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s5",
+      "fields": {
+        "status": {
+          "stringValue": "Indikator Sehat"
+        },
+        "emoji": {
+          "stringValue": "🟢"
+        },
+        "desc": {
+          "stringValue": "Alga hijau koloni (biasanya 4–8 sel) yang toleran namun umum di air sehat. Sering dipakai sebagai indikator kualitas air yang baik."
+        },
+        "habitat": {
+          "stringValue": "Air tawar, danau, sungai"
+        },
+        "klass": {
+          "stringValue": "Chlorophyceae"
+        },
+        "indicator": {
+          "stringValue": "ringan"
+        },
+        "name": {
+          "stringValue": "Scenedesmus sp."
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    },
+    {
+      "name": "projects/algadetech/databases/(default)/documents/species/s6",
+      "fields": {
+        "klass": {
+          "stringValue": "Cyanobacteria"
+        },
+        "status": {
+          "stringValue": "Pencemaran Organik"
+        },
+        "name": {
+          "stringValue": "Oscillatoria sp."
+        },
+        "emoji": {
+          "stringValue": "🟡"
+        },
+        "habitat": {
+          "stringValue": "Perairan tercemar, sedimen kaya organik"
+        },
+        "desc": {
+          "stringValue": "Cyanobacteria berfilamen yang bergerak berosilasi. Toleran terhadap oksigen rendah; kehadiran melimpah menandakan pencemaran organik berat."
+        },
+        "indicator": {
+          "stringValue": "berat"
+        },
+        "createdAt": {
+          "timestampValue": "2026-08-02T08:03:52.377Z"
+        }
+      },
+      "createTime": "2026-08-02T08:03:52.674683Z",
+      "updateTime": "2026-08-02T08:03:52.674683Z"
+    }
+  ]
+}

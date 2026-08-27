@@ -932,13 +932,21 @@ function renderResults(r) {
     note.style.display = 'none';
     grid.innerHTML = r.species.map((sp, i) => {
       const d = r.descriptions?.[sp];
+      /* Kalau datasheet-nya ada, kartunya menuju halaman datasheet itu —
+         bukan pencarian teks yang mungkin tidak menemukan apa pun. */
+      const tuju = d?.id ? `article.html?species=${d.id}`
+                         : `literacy.html?q=${encodeURIComponent(_genus(sp))}`;
+      const beracun = /racun|mikrosistin|anatoksin/i.test(d?.risiko || '');
       return `
-      <div class="species-card rip" onclick="navigate('literacy.html?q=${encodeURIComponent(_genus(sp))}')">
+      <div class="species-card rip" onclick="navigate('${tuju}')">
         <span class="sp-indicator ${_indColor(sp)}"></span>
         <div class="sp-name">${sp.replace(/_/g,' ')}</div>
-        <div class="sp-genus">${d?.klass || _genus(sp)}</div>
+        <div class="sp-genus">${[d?.kelompok, d?.klass].filter(Boolean).join(' · ') || _genus(sp)}${
+          d?.ukuranUm ? ` · ${d.ukuranUm}` : ''}</div>
         <div class="sp-conf">${((r.confidences?.[i]||0)*100).toFixed(0)}% confidence · ${r.counts?.[i]||0} sel</div>
         <div class="conf-mini-bar"><div class="conf-mini-fill" style="width:${((r.confidences?.[i]||0)*100)}%"></div></div>
+        ${beracun ? `<div class="water-warn" style="margin-top:8px">⚠️ ${d.risiko}</div>` : ''}
+        ${d?.ciri ? `<div class="sp-desc"><b>Ciri:</b> ${d.ciri}</div>` : ''}
         ${d?.desc ? `<div class="sp-desc">${d.desc}</div>` : ''}
       </div>`;
     }).join('');

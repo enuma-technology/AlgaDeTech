@@ -1015,9 +1015,15 @@ const Vision = (() => {
     if (hasSpecies && speciesDB) {
       detection.species.forEach(name => {
         const match = _matchSpecies(name, speciesDB);
+        /* Bidang datasheet ikut dibawa: `ciri` dan `ukuranUm` yang paling
+           menolong pengguna foldscope memastikan tebakan model, dan
+           `risiko` wajib tampil untuk sianobakteri penghasil racun. */
         if (match) descriptions[name] = {
           desc: match.desc, klass: match.klass,
           status: match.status, indicator: match.indicator, habitat: match.habitat,
+          id: match.id, namaLokal: match.namaLokal, kelompok: match.kelompok,
+          ciri: match.ciri, ukuranUm: match.ukuranUm, arti: match.arti,
+          risiko: match.risiko, palmer: match.palmer ?? null,
         };
       });
     }

@@ -88,13 +88,36 @@ const SupaStorage = (() => {
     return e;
   }
 
+  /* Coba ulang HANYA bila fetch-nya sendiri melempar — artinya
+     permintaannya tidak pernah sampai, jadi mengulang aman dan tidak
+     mungkin menghasilkan berkas ganda. Galat HTTP (izin, kuota, bucket
+     salah) TIDAK diulang: mengulangnya cuma menunda pesan yang benar.
+
+     Ini penting di lapangan: sinyal seluler di tepi sungai sering
+     berkedip, dan satu kedipan seharusnya tidak membatalkan sampel yang
+     sudah susah payah diambil. */
+  async function _kirim(url, opsi, coba = 3) {
+    let last;
+    for (let i = 0; i < coba; i++) {
+      try { return await fetch(url, opsi); }
+      catch (e) {
+        last = e;
+        if (i < coba - 1) await new Promise(r => setTimeout(r, 500 * Math.pow(2, i)));
+      }
+    }
+    const e = new Error('Koneksi terputus saat mengunggah foto.');
+    e.code = 'storage/retry-limit-exceeded';
+    e.cause = last;
+    throw e;
+  }
+
   async function unggah(path, berkas, contentType) {
     if (!terpasang()) {
       const e = new Error('Penyimpanan foto belum dikonfigurasi.');
       e.code = 'storage/not-configured';
       throw e;
     }
-    const res = await fetch(`${_pangkal()}/${supabaseConfig.bucket}/${_amanPath(path)}`, {
+    const res = await _kirim(`${_pangkal()}/${supabaseConfig.bucket}/${_amanPath(path)}`, {
       method: 'POST',
       headers: {
         ..._kepala(),
@@ -114,7 +137,7 @@ const SupaStorage = (() => {
 
   async function hapus(path) {
     if (!terpasang()) return false;
-    const res = await fetch(`${_pangkal()}/${supabaseConfig.bucket}/${_amanPath(path)}`, {
+    const res = await _kirim(`${_pangkal()}/${supabaseConfig.bucket}/${_amanPath(path)}`, {
       method: 'DELETE',
       headers: _kepala(),
     });

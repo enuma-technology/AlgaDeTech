@@ -160,3 +160,21 @@ kebijakan RLS) ada di **[ml/SUPABASE.md](ml/SUPABASE.md)**.
 
 Sebelum `supabaseConfig` di `public/js/supabase.js` diisi, tombol Simpan
 menolak dengan pesan yang jelas — bukan gagal diam-diam.
+
+## Datasheet alga
+
+Koleksi Firestore `species` berisi datasheet **20 genus**, cakupannya sama
+persis dengan kelas model di `functions/main.py` dan `ml/data.yaml` sehingga
+tidak ada kelas yang terdeteksi tapi tak punya keterangan.
+
+Sumber datanya `scripts/datasheet-alga.js`. Untuk menulis ulang ke Firestore:
+
+```bash
+node scripts/seed-datasheet.js            # pratinjau, tidak menulis
+node scripts/seed-datasheet.js --tulis    # benar-benar menyimpan
+node uji/datasheet.js                     # pastikan tiap kelas menemukan datasheet
+```
+
+Skrip memakai kredensial `firebase login` yang sudah ada, menulis dengan
+merge, dan tidak pernah menghapus — dokumen lama hanya ditandai
+`relevan: false`. Cadangan koleksi sebelum perubahan ada di `ml/cadangan/`.

@@ -171,6 +171,57 @@ async function ujiSupabase() {
          e.code === 'storage/bucket-not-found', `pesan="${e.message}"`);
   }
 
+  /* Sinyal berkedip: fetch melempar, bukan menjawab. Harus diulang. */
+  let n = 0;
+  S = buat(OK, `() => { _n(); return ${'`'}${'`'} ? 0 : 0; }`);
+  S = (() => {
+    const SRC = fs.readFileSync(path.join(__dirname,'..','public','js','supabase.js'),'utf8');
+    const body = SRC.replace(/^const supabaseConfig = \{[\s\S]*?\};/m,
+      `const supabaseConfig = ${JSON.stringify(OK)};`).replace(/if \(typeof window[\s\S]*$/, '');
+    const stub = `
+      let n = 0;
+      const setTimeout = (f) => f();
+      const fetch = () => { n++; if (n < 3) throw new Error('network'); 
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) }); };
+      const window = undefined;
+      const _hitung = () => n;
+    `;
+    return new Function(stub + body + '; return Object.assign(SupaStorage,{_hitung});')();
+  })();
+  await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
+  cek2('jaringan berkedip 2x -> diulang sampai berhasil', S._hitung() === 3, `${S._hitung()} percobaan`);
+
+  S = (() => {
+    const SRC = fs.readFileSync(path.join(__dirname,'..','public','js','supabase.js'),'utf8');
+    const body = SRC.replace(/^const supabaseConfig = \{[\s\S]*?\};/m,
+      `const supabaseConfig = ${JSON.stringify(OK)};`).replace(/if \(typeof window[\s\S]*$/, '');
+    const stub = `const setTimeout=(f)=>f();
+      const fetch=()=>{throw new Error('network')}; const window=undefined;`;
+    return new Function(stub + body + '; return SupaStorage;')();
+  })();
+  try {
+    await S.unggah('samples/u/a.jpg', {}, 'image/jpeg');
+    cek2('jaringan mati terus -> menyerah dengan kode jelas', false);
+  } catch (e) {
+    cek2('jaringan mati terus -> menyerah dengan kode jelas',
+         e.code === 'storage/retry-limit-exceeded', `pesan="${e.message}"`);
+  }
+
+  /* Galat HTTP bukan gangguan sementara — mengulangnya hanya menunda
+     pesan yang benar sampai ke pengguna. Harus tepat SATU panggilan. */
+  S = (() => {
+    const SRC = fs.readFileSync(path.join(__dirname,'..','public','js','supabase.js'),'utf8');
+    const body = SRC.replace(/^const supabaseConfig = \{[\s\S]*?\};/m,
+      `const supabaseConfig = ${JSON.stringify(OK)};`).replace(/if \(typeof window[\s\S]*$/, '');
+    const stub = `let n=0; const setTimeout=(f)=>f();
+      const fetch=()=>{n++;return Promise.resolve({ok:false,status:403,
+        json:()=>Promise.resolve({message:'ditolak'})});};
+      const window=undefined; const _hitung=()=>n;`;
+    return new Function(stub + body + '; return Object.assign(SupaStorage,{_hitung});')();
+  })();
+  try { await S.unggah('samples/u/a.jpg', {}, 'image/jpeg'); } catch { /* diharapkan */ }
+  cek2('galat HTTP TIDAK diulang (403 sekali saja)', S._hitung() === 1, `${S._hitung()} panggilan`);
+
   S = buat(OK, res(200));
   cek2('unggah berhasil mengembalikan URL publik',
        (await S.unggah('samples/u1/a.jpg', {}, 'image/jpeg')).includes('/public/sampel/'));

@@ -272,9 +272,86 @@ const RELATED = [
   {id:'a5',emoji:'🌿',title:'Chlorophyceae: Tanda Ekosistem Sehat'},
 ];
 
-function loadArticle() {
+/* Datasheet genus dirender dari Firestore. Tanpa ini, membuka
+   article.html?species=g_navicula akan jatuh ke artikel 'featured' dan
+   menampilkan tulisan yang sama sekali tidak berhubungan. */
+function _barisDatasheet(label, isi) {
+  if (!isi) return '';
+  return `<tr><th style="text-align:left;vertical-align:top;padding:8px 14px 8px 0;
+            white-space:nowrap;color:var(--muted);font-weight:600">${label}</th>
+          <td style="padding:8px 0;line-height:1.65">${isi}</td></tr>`;
+}
+
+function renderDatasheet(sp) {
+  const bahaya = /toksik|TOKSIK/.test(sp.status || '') || /racun|mikrosistin|anatoksin/i.test(sp.risiko || '');
+  document.title = `AlgaDeTech — ${sp.name}`;
+  document.getElementById('hdr-title').textContent    = 'Datasheet';
+  document.getElementById('art-hero-illo').textContent = sp.emoji || '🦠';
+  document.getElementById('art-hero-cat').textContent  = sp.kelompok || 'Spesies';
+  document.getElementById('art-hero-read').textContent = sp.ukuranUm || '';
+  document.getElementById('art-title').textContent     = sp.name;
+  document.getElementById('art-date').textContent      = sp.namaLokal || '';
+  document.getElementById('art-views').textContent     = sp.status || '';
+
+  const palmer = sp.palmer == null
+    ? 'Tidak masuk daftar Palmer (1969). Itu berarti <b>tidak dinilai</b>, ' +
+      'bukan berarti bersih.'
+    : `<b>${sp.palmer}</b> dari 5 — makin tinggi makin <b>tahan</b> ` +
+      'pencemaran organik. Skor total sampel ≥20 menandakan pencemaran ' +
+      'organik berat, 15–19 kemungkinan tercemar.';
+
+  document.getElementById('art-body').innerHTML = `
+    ${bahaya ? `<div class="water-warn" style="margin-bottom:14px">⚠️ ${sp.risiko}</div>` : ''}
+    <p style="line-height:1.7">${sp.desc || ''}</p>
+    <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px">
+      ${_barisDatasheet('Ciri di mikroskop', sp.ciri)}
+      ${_barisDatasheet('Ukuran',            sp.ukuranUm)}
+      ${_barisDatasheet('Kelompok',          sp.kelompok)}
+      ${_barisDatasheet('Divisi',            sp.divisi)}
+      ${_barisDatasheet('Kelas',             sp.klass)}
+      ${_barisDatasheet('Habitat',           sp.habitat)}
+      ${_barisDatasheet('Arti bagi air',     sp.arti)}
+      ${_barisDatasheet('Indeks Palmer',     palmer)}
+      ${_barisDatasheet('Risiko kesehatan',  bahaya ? null : sp.risiko)}
+    </table>
+    ${sp.sumber ? `<p style="font-size:11px;color:var(--muted);line-height:1.6">
+       <b>Sumber:</b> ${sp.sumber}</p>` : ''}
+    <p style="font-size:11px;color:var(--muted);line-height:1.6">
+      Keterangan ini berlaku pada tingkat <b>genus</b>. Penentuan sampai
+      tingkat spesies sering memerlukan mikroskop elektron atau penanda
+      DNA, sehingga tidak dapat dipastikan dari foto foldscope.</p>`;
+
+  document.getElementById('algie-art-tip').textContent =
+    sp.arti || 'Cocokkan bentuk yang kamu lihat dengan kolom "Ciri di mikroskop" ya! 🔬';
+  document.getElementById('art-tags').innerHTML =
+    [sp.kelompok, sp.indicator, sp.namaLokal].filter(Boolean).map(t =>
+      `<span class="tag tag-info" style="font-size:10px;padding:2px 8px">#${String(t).toLowerCase().replace(/\s+/g,'-')}</span>`).join('');
+  document.getElementById('related-row').innerHTML = RELATED.slice(0,4).map(r => `
+    <div class="rel-card rip" onclick="navigate('article.html?id=${r.id}')">
+      <div class="rel-illo">${r.emoji}</div><div class="rel-title">${r.title}</div>
+    </div>`).join('');
+  bindRipples();
+}
+
+async function loadArticle() {
   const p      = new URLSearchParams(location.search);
-  const id     = p.get('id') || p.get('species') || 'featured';
+  const spId   = p.get('species');
+
+  /* Id spesies yang tidak punya artikel tulisan tangan diambil dari
+     Firestore sebagai datasheet. */
+  if (spId && !ARTICLES_DB[spId]) {
+    try {
+      const sp = await DB.getSpecies(spId);
+      if (sp) { renderDatasheet(sp); return; }
+    } catch (err) {
+      console.error('[article] Gagal memuat datasheet:', err);
+      document.getElementById('art-body').innerHTML =
+        stateError(DB.pesanGalat(err), 'location.reload()');
+      return;
+    }
+  }
+
+  const id     = p.get('id') || spId || 'featured';
   const art    = ARTICLES_DB[id] || ARTICLES_DB['featured'];
 
   document.title = `AlgaDeTech — ${art.title}`;

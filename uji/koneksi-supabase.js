@@ -53,9 +53,20 @@ const FOTO_UJI = Buffer.from(
   /* 4. Proyek hidup dan kunci diterima */
   let res;
   try {
-    res = await fetch(`${pangkal}/storage/v1/bucket`, {
-      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
-    });
+    /* Diulang beberapa kali: satu kedipan jaringan tidak boleh dilaporkan
+       sebagai "proyek mati" — itu menyesatkan orang yang men-debug. */
+    for (let i = 0; ; i++) {
+      try {
+        res = await fetch(`${pangkal}/storage/v1/bucket`, {
+          headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
+        });
+        break;
+      } catch (e) {
+        if (i >= 3) throw e;
+        info('jaringan berkedip, mencoba lagi…');
+        await new Promise(r => setTimeout(r, 600 * 2 ** i));
+      }
+    }
   } catch (e) {
     bad('proyek tidak dapat dihubungi', e.message); process.exit(1);
   }
