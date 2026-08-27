@@ -414,6 +414,8 @@ app-icon svg{width:100%;height:100%;display:block}
   background:var(--card);box-shadow:var(--shadow),0 0 20px var(--glow);
   border:1px solid var(--border);border-radius:var(--r-md);
   padding:12px 20px;font-size:var(--fs-sm);color:var(--text);
+  /* Pesan galat bisa dua–tiga baris; tanpa ini teksnya rapat sekali. */
+  line-height:1.5;
   max-width:320px;text-align:center;z-index:2000;
   opacity:0;transition:all .3s;pointer-events:none;
   backdrop-filter:blur(16px);

@@ -45,6 +45,14 @@ const DB = (() => {
     contactMsg:   2000,
     maxSpecies:   40,
     imageBytes:   8 * 1024 * 1024,
+    /* Sasaran perkecilan sebelum unggah. 1600 px jauh di atas kebutuhan:
+       analisis hanya memakai 320 x 320, jadi tidak ada ketelitian yang
+       hilang — ini semata agar foto tetap enak dilihat di riwayat. */
+    uploadMaxPx:  1600,
+    uploadQuality: 0.85,
+    /* Di bawah ini tidak usah disentuh: memampatkan ulang berkas yang
+       sudah kecil justru bisa MEMBESARKANNYA (mis. PNG grafis). */
+    uploadSkipBytes: 900 * 1024,
   };
 
   const HEALTH_LABELS = ['Baik', 'Sedang', 'Kurang Baik', 'Perlu Perhatian'];
@@ -300,22 +308,103 @@ const DB = (() => {
      SAMPLES — API
   ══════════════════════════════════════════════ */
 
+  /* ══════════════════════════════════════════════
+     UNGGAH — perkecil dulu, lalu terjemahkan galatnya
+  ══════════════════════════════════════════════ */
+
+  /* Foto HP modern berukuran 5–8 MB dan mepet sekali dengan batas 8 MB,
+     sehingga sebagian gagal disimpan padahal isinya sah. Memperkecilnya
+     di sisi klien menghapus masalah itu sekaligus mempercepat unggahan
+     dan menghemat kuota Storage.
+
+     Hasil analisis TIDAK terpengaruh: analisis sudah berjalan atas berkas
+     asli sebelum fungsi ini dipanggil, dan foto tersimpan hanya dipakai
+     untuk ditampilkan kembali di riwayat.
+
+     Bila apa pun gagal, berkas asli dikembalikan apa adanya — memperkecil
+     foto adalah penghematan, bukan syarat. */
+  async function _perkecilFoto(file) {
+    if (!file || file.size <= LIMITS.uploadSkipBytes) return file;
+    if (typeof createImageBitmap !== 'function' ||
+        typeof document === 'undefined') return file;
+
+    let bitmap = null;
+    try {
+      /* `from-image` menerapkan tag orientasi EXIF, supaya foto tegak
+         dari HP tidak tersimpan dalam keadaan terbaring. */
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+
+      const skala = Math.min(1, LIMITS.uploadMaxPx / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width  * skala));
+      const h = Math.max(1, Math.round(bitmap.height * skala));
+
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+
+      const blob = await new Promise(res =>
+        cv.toBlob(res, 'image/jpeg', LIMITS.uploadQuality));
+      if (!blob) return file;
+
+      /* Kalau ternyata tidak lebih kecil, tidak ada gunanya ditukar. */
+      if (blob.size >= file.size) return file;
+
+      const nama = (file.name || 'sampel.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+      return new File([blob], nama, { type: 'image/jpeg', lastModified: Date.now() });
+    } catch (e) {
+      console.warn('[DB] Perkecilan foto dilewati:', e && e.message);
+      return file;
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+
+  /* Kode galat Firebase tidak bisa dibaca pengguna, dan sebelumnya
+     ditelan mentah-mentah sehingga tidak ada yang tahu penyebabnya —
+     baik pengguna maupun pengembang. */
+  const _PESAN_GALAT = {
+    'storage/unauthorized':        'Tidak diizinkan mengunggah foto. Coba keluar lalu masuk lagi.',
+    'storage/unauthenticated':     'Sesi login sudah berakhir. Masuk kembali lalu ulangi.',
+    'storage/quota-exceeded':      'Kuota penyimpanan penuh. Hubungi pengelola aplikasi.',
+    'storage/retry-limit-exceeded':'Unggahan terputus. Periksa koneksi internet lalu coba lagi.',
+    'storage/canceled':            'Unggahan dibatalkan.',
+    'permission-denied':           'Data sampel ditolak server. Coba ambil ulang fotonya.',
+    'unauthenticated':             'Sesi login sudah berakhir. Masuk kembali lalu ulangi.',
+    'unavailable':                 'Server sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
+    'resource-exhausted':          'Kuota harian database tercapai. Coba lagi nanti.',
+    'deadline-exceeded':           'Koneksi terlalu lambat sehingga waktu habis. Coba lagi.',
+  };
+
+  function pesanGalat(err) {
+    if (!err) return 'Gagal menyimpan. Coba lagi.';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'Tidak ada koneksi internet. Sambungkan dulu lalu coba lagi.';
+    }
+    return _PESAN_GALAT[err.code] || err.message || 'Gagal menyimpan. Coba lagi.';
+  }
+
   async function saveSample(uid, imageFile, detectionResult) {
-    if (!uid) throw new Error('UID pengguna tidak ditemukan.');
+    if (!uid) throw new Error('Kamu belum masuk. Masuk dulu untuk menyimpan sampel.');
     if (!imageFile) throw new Error('Foto sampel belum dipilih.');
-    if (imageFile.size > LIMITS.imageBytes) {
-      throw new Error('Ukuran foto melebihi 8 MB.');
+
+    /* Perkecil DULU, baru periksa batasnya: foto 8 MB dari HP seharusnya
+       tersimpan, bukan ditolak. */
+    const foto = await _perkecilFoto(imageFile);
+    if (foto.size > LIMITS.imageBytes) {
+      throw new Error('Foto masih terlalu besar (' +
+        (foto.size / 1048576).toFixed(1) + ' MB, batas 8 MB). ' +
+        'Coba potong fotonya atau ambil ulang dengan resolusi lebih rendah.');
     }
 
     const sampleId    = db.collection(COL.samples).doc().id;
-    const contentType = imageFile.type && imageFile.type.startsWith('image/')
-      ? imageFile.type : 'image/jpeg';
+    const contentType = foto.type && foto.type.startsWith('image/')
+      ? foto.type : 'image/jpeg';
     const ext  = (contentType.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
     const path = `samples/${uid}/${sampleId}.${ext}`;
 
     /* 1. Unggah foto beserta metadata yang membuatnya mudah ditelusuri */
     const ref = storage.ref(path);
-    await ref.put(imageFile, {
+    await ref.put(foto, {
       contentType,
       cacheControl: 'public, max-age=604800',
       customMetadata: { uid, sampleId },
@@ -324,7 +413,7 @@ const DB = (() => {
 
     /* 2. Susun dokumen yang sudah tervalidasi */
     const sampleDoc = _buildSampleDoc(uid, sampleId, {
-      url, path, sizeBytes: imageFile.size, contentType,
+      url, path, sizeBytes: foto.size, contentType,
     }, detectionResult);
 
     /* 3. Tulis atomik: dokumen sampel + statistik pengguna.
@@ -642,6 +731,6 @@ const DB = (() => {
     /* company profile */
     submitContact, getPublicStats,
     /* helper terbuka (dipakai UI & test) */
-    _calcHealthScore, _healthLabel,
+    _calcHealthScore, _healthLabel, pesanGalat, _perkecilFoto,
   };
 })();

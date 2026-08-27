@@ -139,3 +139,13 @@ node scripts/seed.js                        # butuh GOOGLE_APPLICATION_CREDENTIA
   (email, situs, wilayah) masih berisi placeholder; keduanya ditandai komentar HTML.
 - `public/models/` — berkas model ONNX. Selama belum ada, aplikasi otomatis berjalan
   dalam mode analisis kualitas air.
+
+## Menjalankan uji
+
+```bash
+node uji/unggah.js                   # perkecilan foto + pesan galat penyimpanan
+python3 ml/kalibrasi/kalibrasi.py    # analisis air: adegan sintetis + foto nyata
+```
+
+Keduanya memuat berkas di `public/js/` yang **asli** — tidak ada salinan
+logika di dalam uji, jadi uji selalu menguji kode yang benar-benar tayang.

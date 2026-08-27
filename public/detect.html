@@ -967,16 +967,24 @@ function renderResults(r) {
 }
 
 async function saveResult() {
-  if (!currentUser || !detectionResult || !selectedFile) return;
   const btn = document.getElementById('save-btn');
+  /* Dulu ketiga syarat ini membatalkan penyimpanan tanpa sepatah kata pun,
+     sehingga tombolnya tampak rusak. Sekarang sebabnya disebutkan. */
+  if (!currentUser)     { showToast('Masuk dulu untuk menyimpan hasil sampling.'); return; }
+  if (!selectedFile)    { showToast('Foto sampel belum dipilih.'); return; }
+  if (!detectionResult) { showToast('Belum ada hasil analisis untuk disimpan.'); return; }
+
   btn.disabled = true; btn.querySelector('svg + text, span')?.remove();
   btn.textContent = 'Menyimpan…';
   try {
     await DB.saveSample(currentUser.uid, selectedFile, detectionResult);
     showToast('✅ Hasil sampling berhasil disimpan!');
     setTimeout(() => navigate('home.html'), 1200);
-  } catch {
-    showToast('Gagal menyimpan. Coba lagi.');
+  } catch (err) {
+    /* Galatnya tidak lagi ditelan: penyebabnya ditampilkan ke pengguna dan
+       objek aslinya dicatat ke konsol supaya bisa ditelusuri. */
+    console.error('[detect] Gagal menyimpan sampel:', err);
+    showToast('⚠️ ' + DB.pesanGalat(err), 6000);   // pesan galat lebih panjang, beri waktu baca
     btn.disabled = false; btn.textContent = 'Simpan Hasil Sampling';
   }
 }
